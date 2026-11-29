@@ -134,7 +134,7 @@ const DICT={get:c=>(typeof LEX!=="undefined"&&LEX.get(c))||(typeof RUDICT!=="und
 const PREP=L("в во на у с со к ко по о об обо от ото до из изо за над надо под подо перед передо при про без безо для через около возле вокруг среди после из-за из-под между мимо вдоль против сквозь");
 const PREP_D=L("о об обо про для без безо");
 const CONJ=L("и а но или да либо зато однако тоже также что чтобы когда если потому хотя как будто пока ибо словно");
-const PART=L("ли же бы ведь даже только лишь вот вон разве неужели ни нет уж");
+const PART=L("ли же ж б бы ведь даже только лишь вот вон разве неужели ни нет уж");
 const PRON={я:"s1",ты:"s2",он:"m",она:"f",оно:"n",мы:"pl",вы:"pl",они:"pl",кто:"m",все:"pl",всё:"n"};
 const POBL=L("меня мне мной мною тебя тебе тобой тобою ему им нем него нему ним ей ней нее ею нею нас нам нами вас вам вами ими них ними себя себе собой собою кого кому кем ком чего чему чем");
 const POSS=L("его ее их");
@@ -167,6 +167,7 @@ function guess(c){
  return{t:"noun"};
 }
 function cls(c){
+ if(/^[ivxlcdm]+$/.test(c)&&c.length>1||/^\d+$/.test(c))return{t:"num",roman:1};
  {const m=/^(.+)-(ка|то|либо|нибудь|таки)$/.exec(c);if(m){const r=cls(m[1]);
    if(r.t==="conj")return ADV.has(m[1])?{t:"adv"}:{t:"pron",agr:m[1]==="кто"?"m":"n"};
    return Object.assign({},r,{hyph:1})}}
@@ -189,12 +190,12 @@ function cls(c){
   const has=p=>lx.some(a=>a.p===p),only=ps=>lx.every(a=>ps.includes(a.p));
   if(only("P"))return{t:"prep"};if(only("CQI"))return{t:has("C")?"conj":"part"};
   const n=lx.filter(a=>a.p==="N"),fin=lx.find(a=>a.p==="V"&&a.t!=="inf"&&a.t!=="imp"),imp=lx.find(a=>a.p==="V"&&a.t==="imp"),inf=lx.find(a=>a.p==="V"&&a.t==="inf"),ad=lx.find(a=>a.p==="A");
-  if(fin)return{t:"verb",tense:fin.t,agr:fin.agr,lex:1,altN:n.length?n:null};
+  if(fin)return{t:"verb",tense:fin.t,agr:fin.agr,lex:1,altN:n.length?n:null,altD:has("D")};
   if(inf)return{t:"inf",lex:1,altN:n.length?n:null};
   if(n.length&&ad)return{t:"adj?",lx:n,prt:ad.prt};
   if(n.length)return{t:"noun",lx:n};
   if(ad)return{t:"adj",lex:1,prt:ad.prt};
-  if(has("S"))return{t:"short",agr:sagr(c)};
+  if(has("S")&&!has("D"))return{t:"short",agr:sagr(c)};
   if(has("R"))return{t:"adv",state:1};
   if(has("D"))return{t:"adv"};
   if(has("G"))return{t:"grnd"};
@@ -222,7 +223,7 @@ function agrScore(t,va){
 const INTRO=["конечно","наверное","наверно","кажется","видимо","вероятно","возможно","очевидно","безусловно","разумеется","естественно","пожалуй","похоже","короче","например","кстати","впрочем","итак","значит","следовательно","словом","во-первых","во-вторых","в-третьих","в-четвертых","наконец","по-моему","по-твоему","по-нашему","по-вашему","по-видимому","к счастью","к сожалению","к несчастью","к удивлению","к примеру","может быть","может","в общем","в целом","вообще","между прочим","таким образом","одним словом","на самом деле","во всяком случае","честно говоря","кстати говоря","собственно говоря","мягко говоря","правда","знаешь","знаете","понимаешь","понимаете","видишь","слушай","послушай","представляешь","главное","как известно","как говорится","скорее всего","без сомнения","само собой","слава богу","бесспорно","несомненно","действительно","кроме того","стало быть","во-вторых"].map(x=>x.split(" "));
 const SEPR=/[,;:!?…]/;
 function tokenize(text){
- const re=/[А-Яа-яЁёA-Za-z]+(?:-[А-Яа-яЁёA-Za-z]+)*/g;const T=[];let m,last=0;
+ const re=/[А-Яа-яЁёA-Za-z0-9]+(?:-[А-Яа-яЁёA-Za-z]+)*/g;const T=[];let m,last=0;
  while((m=re.exec(text))){const between=text.slice(last,m.index).replace(/\s+/g,"");if(T.length)T[T.length-1].p+=between;T.push({w:m[0],c:m[0].toLowerCase().replace(/ё/g,"е"),p:""});last=m.index+m[0].length}
  if(!T.length)return null;
  T[T.length-1].p+=text.slice(last).replace(/\s+/g,"");
@@ -248,9 +249,18 @@ function analyzeT(T,part){
  T.forEach((t,i)=>{const n=nx(i),pv=T[i-1];if(t.t!=="adj"||t.det||t.lex)return;const headNext=n&&(n.t==="noun"||n.t==="adj");
   if(!headNext&&pv&&!pv.p&&(pv.t==="adj"||pv.t==="prep"||pv.t==="verb"&&!pv.link))t.t="noun";
   else if(!T.slice(i+1).some(x=>x.t==="noun"||x.t==="pron")&&!(pv&&pv.t==="verb"&&pv.link)&&!T.slice(0,i).some(x=>x.t==="noun"))t.t="noun"});
+ {const adjGN=c=>/(ое|ее)$/.test(c)?{g:"n",n:"sg",c:["nom","acc"]}:/(ая|яя)$/.test(c)?{g:"f",n:"sg",c:["nom"]}:/(ую|юю)$/.test(c)?{g:"f",n:"sg",c:["acc"]}:/(ые|ие)$/.test(c)?{n:"pl",c:["nom","acc"]}:/(ый|ий)$/.test(c)?{g:"m",n:"sg",c:["nom","acc"]}:null;
+  T.forEach((t,i)=>{if(t.t!=="adj"||t.det||t.prt||t.p)return;let k=i+1;while(T[k]&&T[k].t==="adj"&&!T[k-1].p)k++;const nn=T[k];
+   if(!nn||nn.t!=="noun"||!nn.lx||T[k-1].p)return;const a=adjGN(t.c);if(!a)return;
+   const pv=T[i-1],agr=x=>a.c.includes(x.c)&&x.n===a.n&&(!a.g||x.g===a.g||x.g==="c");
+   if(pv&&!pv.p&&pv.t==="noun"&&pv.lx&&pv.lx.some(agr)&&!nn.lx.some(agr)){t.head=i-1;return}
+   if(!nn.lx.some(agr)){const lx=DICT.get(t.c)||[];const n=lx.filter(x=>x.p==="N");
+    t.t="noun";t.subst=1;t.lx=n.length?n:a.c.map(cc=>({p:"N",c:cc,g:a.g||"",n:a.n,an:false}))}});}
  // омонимы «существительное / глагол»: печь, пила, стекло
  const fins=()=>T.filter(t=>t.t==="verb"&&!t.link);
- if(fins().length>1)T.forEach((t,i)=>{if(t.t==="verb"&&t.altN&&fins().length>1){t.t="noun";t.lx=t.altN}});
+ if(fins().length>1)T.forEach((t,i)=>{if(t.t==="verb"&&t.altD&&fins().length>1){t.t="adv"}else if(t.t==="verb"&&t.altN&&fins().length>1){t.t="noun";t.lx=t.altN}});
+ // «стар и млад»: слово с кратким разбором рядом с кратким прилагательным через союз — тоже краткое прилагательное
+ T.forEach((t,i)=>{if(t.t==="noun"&&(DICT.get(t.c)||[]).some(a=>a.p==="S")&&(T[i-2]&&T[i-2].t==="short"&&T[i-1].t==="conj"||T[i+2]&&T[i+2].t==="short"&&T[i+1].t==="conj")){t.t="short";delete t.lx}});
  T.forEach((t,i)=>{if(t.t==="inf"&&t.altN){const pv=T[i-1];if(!(pv&&!pv.p&&(pv.t==="verb"||pv.t==="adv"&&pv.state||pv.t==="short")&&PHASE.test(pv.c))){t.t="noun";t.lx=t.altN}}});
  // глагол 1-го/2-го лица после местоимения
  if(!T.some(t=>t.t==="verb"))T.forEach((t,i)=>{const pv=T[i-1];if(T.some(x=>x.t==="verb")||!pv||pv.t!=="pron"||t.t==="prep")return;
@@ -293,6 +303,8 @@ function analyzeT(T,part){
     if(x.t==="verb"||x.t==="inf")break;
     const adjLike=(x.t==="adj"||x.t==="short"||x.t==="adj?"||x.t==="noun"&&!x.lx&&/(ою|ею)$/.test(x.c))&&!x.det&&!(T[q+1]&&T[q+1].t==="noun"&&!x.p);
     const prepBefore=T[q-1]&&T[q-1].t==="prep";
+    const subjBefore=T.slice(0,v).some(y=>y.t==="pron"&&y.agr||y.t==="noun"&&isNom(y));
+    if(!found.length&&x.t==="noun"&&isNom(x)&&!prepBefore&&subjBefore&&!x.vocCand){found.push(q);break}
     if(adjLike&&!prepBefore&&q>k){found.push(q);continue}
     if(found.length&&!(x.t==="conj"||x.t==="part"||x.t==="neg"||x.t==="adv"))break}
    if(found.length&&!(T[k]&&!T[k-1].p&&(T[k].t==="adj"||T[k].t==="short"))){found.forEach(f=>ix.push(f));kind="name"}
@@ -304,6 +316,8 @@ function analyzeT(T,part){
    else if(T[k].t==="noun"&&ins(T[k])){ix.push(k);kind="name"}
   }
   const tv=T[v],desc=kind==="comp"&&/^буд(у|ешь|ет|ем|ете|ут)$/.test(tv.c)?"простое глагольное сказуемое: сложная форма будущего времени (быть + инфинитив), а не составное":kind==="comp"?"составное глагольное сказуемое: глагол + инфинитив":kind==="name"?"составное именное сказуемое: связка + именная часть":tv.tense==="past"?`глагол прошедшего времени (окончание -${(tv.c.replace(/(ся|сь)$/,"").match(/(ла|ло|ли|л)$/)||["л"])[0]})`:tv.link?"глагол-связка":tv.imp?"глагол в повелительном наклонении (предложение односоставное, подлежащего нет)":"глагол в настоящем или будущем времени";
+  for(let q=v-3;q<=v+1;q++)if(q!==v&&T[q]&&/^(бы|б)$/.test(T[q].c)&&!ix.includes(q)&&!T.slice(Math.min(q,v),Math.max(q,v)).some(x=>/[,;:]/.test(x.p)))ix.push(q);
+  ix.sort((a,b)=>a-b);
   predOf[v]={ix,desc};ix.forEach(i=>role[i]="s");if(mainV==null){mainV=v;va=tv.agr}
  });
  // инфинитив, оторванный от сказуемого («рад тебя видеть», «хочу тебе помочь»)
@@ -312,9 +326,14 @@ function analyzeT(T,part){
  if(!Object.keys(predOf).length&&T.some(t=>t.t==="inf"))T.forEach((t,i)=>{if(t.t==="inf"&&!role[i]&&!Object.keys(predOf).length){role[i]="s";predOf[i]={ix:[i],desc:"инфинитив в роли сказуемого"};impersonal=true}});
  if(!Object.keys(predOf).length&&!impersonal){
   const ai=[...T.keys()].reverse().find(i=>T[i].t==="adj"&&!T[i].det&&!T[i].prt&&!(T[i+1]&&T[i+1].t==="noun"&&!T[i].p)&&T.slice(0,i).some(x=>x.t==="noun"&&isNom(x)));
-  if(ai!=null){role[ai]="s";predOf[ai]={ix:[ai],desc:"составное именное сказуемое с нулевой связкой (глагола «быть» в настоящем времени нет): прилагательное в именительном падеже"};mainV=ai;const c=T[ai].c;va=/(ая|яя)$/.test(c)?"f":/(ое|ее)$/.test(c)?"n":/(ые|ие)$/.test(c)?"pl":"m"}
+  const subjI=T.findIndex(x=>x.t==="noun"&&isNom(x)&&!x.vocCand);
+  const oi=subjI>=0?T.findIndex((x,i)=>i>subjI&&/^(один|одна|одно|одни)$/.test(x.c)&&T[i+1]&&T[i+1].c==="из"):-1;
+  if(oi>=0){const ix=[oi,oi+1];let q=oi+2;while(T[q]&&T[q].t==="adj")ix.push(q++);if(T[q]&&T[q].t==="noun"){ix.push(q);T[q].inPrep=1}
+   ix.forEach(i=>role[i]="s");predOf[oi]={ix,desc:"составное именное сказуемое с нулевой связкой: «один из …» — неделимое сочетание"};mainV=oi;va=null}
+  else if(ai!=null){role[ai]="s";predOf[ai]={ix:[ai],desc:"составное именное сказуемое с нулевой связкой (глагола «быть» в настоящем времени нет): прилагательное в именительном падеже"};mainV=ai;const c=T[ai].c;va=/(ая|яя)$/.test(c)?"f":/(ое|ее)$/.test(c)?"n":/(ые|ие)$/.test(c)?"pl":"m"}
  }
  // предложные группы
+ const PREP_CASES={в:"acc prep",во:"acc prep",на:"acc prep",по:"dat prep acc",у:"gen",из:"gen",изо:"gen",от:"gen",ото:"gen",до:"gen",без:"gen",безо:"gen",для:"gen",около:"gen",возле:"gen",после:"gen","из-за":"gen","из-под":"gen",среди:"gen",вокруг:"gen",мимо:"gen",вдоль:"gen",против:"gen",к:"dat",ко:"dat",с:"gen ins acc",со:"gen ins acc",о:"prep acc",об:"prep acc",обо:"prep acc",при:"prep",за:"ins acc",под:"ins acc",подо:"ins acc",над:"ins",надо:"ins",перед:"ins",передо:"ins",между:"ins",через:"acc",сквозь:"acc",про:"acc"};
  T.forEach((t,i)=>{if(t.t!=="prep"||role[i])return;let j=i+1;const inner=[];
   while(T[j]&&(T[j].t==="adj"||T[j].t==="neg"||T[j].t==="num")&&!T[j-1].p){
    // предлог не управляет именительным падежом: прилагательное на -ые/-ая/-ый после косвенных форм начинает новую группу
@@ -322,17 +341,22 @@ function analyzeT(T,part){
    inner.push(j);j++}
   let forced=false;if(inner.length&&T[j]&&T[j].t==="adj"&&!T[j-1].p){j=inner.pop();forced=true}
   if(!forced&&(!T[j]||T[j-1].p&&j>i+1||!(["noun","pron","pobl","adj?"].includes(T[j].t)||T[j].t==="adv"))){if(inner.length){j=inner.pop()}else return}
+  {const ok=PREP_CASES[t.c],h=T[j],h2=T[j+1];
+   if(ok&&h&&h.t==="noun"&&h.lx&&!h.lx.some(a=>ok.split(" ").includes(a.c))&&h2&&!h.p&&h2.t==="noun"&&h2.lx&&h2.lx.some(a=>ok.split(" ").includes(a.c))){h.depOf=j+1;h.inPrep=1;j=j+1}}
   const c=T[j].c,soc=(t.c==="с"||t.c==="со")&&(hasCase(T[j],"ins")!=null?hasCase(T[j],"ins"):/(ом|ем|ой|ей|ою|ею|ами|ями|ью|ним|ней|мной|тобой|нами|вами|ними)$/.test(c));
-  const isD=PREP_D.has(t.c)||soc||T[j].t==="pobl";
+  const spatial=T[j].t==="pobl"&&/^(к|ко|от|ото|у|до|около|возле|мимо)$/.test(t.c);
+  const isD=(PREP_D.has(t.c)||soc||T[j].t==="pobl")&&!spatial;
   // предложная группа сразу после существительного из другой предложной группы зависит от него: «в бою (каком?) за столицу»
   const pv=T[i-1];
   if(pv&&!pv.p&&pv.t==="noun"&&pv.inPrep&&!isD&&/^(за|у|из|от|с|со|без|для|против)$/.test(t.c)&&!TIME_N.test(T[j].c)){G("o",[i,j],`«${t.w} ${T[j].w}» зависит от существительного «${pv.w}»: ${pv.w} (какой?) ${t.w} ${T[j].w} → несогласованное определение. Если вопрос задаётся от глагола, это обстоятельство или дополнение — такой ответ тоже засчитывается.`,["b","d"]);inner.forEach(k=>{T[k].head=j});T[j].inPrep=1;return}
+  if(spatial){G("b",[i,j],`«${t.w} ${T[j].w}» — куда? где? откуда? → обстоятельство места. Если задать вопрос косвенного падежа (к кому? от кого?), это дополнение — такой ответ тоже засчитывается.`,["d"]);T[j].inPrep=1;return}
   G(isD?"d":"b",[i,j],isD?`«${t.w} ${T[j].w}» — предлог + существительное, отвечает на вопрос косвенного падежа (о ком? о чём? с кем? для чего?) → дополнение`:`«${t.w} ${T[j].w}» — предлог + существительное, отвечает на вопрос где? куда? когда? откуда? → обстоятельство. Бывает и дополнением («лаять на кого?», «думать о чём?»), проверь вопросом`);
   inner.forEach(k=>{T[k].head=j});T[j].inPrep=1;
  });
  // подлежащее
  const pickSubj=skipVoc=>{let best=-1,bs=-99;
  T.forEach((t,i)=>{if(role[i]||t.inPrep||!(t.t==="noun"||t.t==="pron")||skipVoc&&t.vocCand)return;
+  if(impersonal&&t.t==="noun"&&(!t.lx||t.lx.some(a=>a.c==="acc")))return;
   let s=agrScore(t,va);
   const isAnd=k=>T[k]&&T[k].t==="conj"&&["и","да","или"].includes(T[k].c);
   if(s>=-1&&s<3&&isNom(t)&&(isAnd(i+1)&&T[i+2]&&isNom(T[i+2])||isAnd(i-1)&&T[i-2]&&isNom(T[i-2])))s=3;
@@ -352,7 +376,7 @@ function analyzeT(T,part){
  }
  if(vocSegs.length){
   const asVoc=best>=0&&bs>=need||mainV!=null&&(T[mainV].imp||va==="s2"||va==="pl")||impersonal;
-  if(asVoc){vocSegs.filter(sg=>sg.ext&&!(mainV!=null&&(T[mainV].imp||va==="s2"))).forEach(sg=>{vocSegs.splice(vocSegs.indexOf(sg),1);sg.forEach(i=>{T[i].vocCand=0})});
+  if(asVoc){vocSegs.filter(sg=>(sg.ext||sg.every(i=>!(T[i].lx&&T[i].lx.some(a=>a.an))&&T[i].t==="noun"?true:T[i].t!=="noun")&&!sg.some(i=>T[i].t==="noun"&&(!T[i].lx||T[i].lx.some(a=>a.an))))&&!(mainV!=null&&(T[mainV].imp||va==="s2"))).forEach(sg=>{vocSegs.splice(vocSegs.indexOf(sg),1);sg.forEach(i=>{T[i].vocCand=0})});
    vocSegs.forEach(sg=>{
     // «Мама, папа и сын пришли»: перечисление перед подлежащим — это однородные подлежащие, а не обращение
     const nx=sg[sg.length-1]+1;
@@ -367,10 +391,15 @@ function analyzeT(T,part){
  if(best>=0&&bs>=need){
   const ix=[best];let k=best;
   for(let j=best-1;j>=0&&T[j].homCand&&T[j].t==="noun"&&/,/.test(T[j].p)&&!role[j];j--)ix.unshift(j);
-  for(;;){const a=T[k+1],b=T[k+2];
-   let n=-1;if(a&&a.t==="conj"&&["и","или","да"].includes(a.c)&&b)n=k+2;else if(T[k].p===","&&a)n=k+1;
-   if(n<0)break;const tn=T[n];
-   if((tn.t==="noun"||tn.t==="pron")&&!role[n]&&!tn.inPrep&&isNom(tn)){ix.push(n);k=n}else break}
+  for(;;){let x=k,sep=false;
+   for(let st=0;st<5&&x<T.length-1;st++){
+    if(/,/.test(T[x].p)){sep=true;x++;break}
+    const y=T[x+1];if(y.t==="conj"&&["и","или","да"].includes(y.c)){sep=true;x+=2;break}
+    if(!(y.t==="adj"||y.t==="num"||y.t==="noun"&&hasCase(y,"gen")===true&&!isNom(y)))break;x++}
+   if(!sep)break;
+   while(T[x]&&T[x].t==="adj"&&!T[x].p)x++;
+   const tn=T[x];
+   if(tn&&(tn.t==="noun"||tn.t==="pron")&&!role[x]&&!tn.inPrep&&isNom(tn)&&(va==="pl"||mainV==null||mainV<best)){ix.push(x);k=x}else break}
   const num=T.findIndex(t=>t.t==="num"&&ix.includes(t.head));if(num>=0)ix.unshift(num);
   const ag=mainV!=null&&bs>=4?` и согласуется со сказуемым «${T[mainV].w}»`:"";
   const before=ix.length>1&&mainV!=null&&mainV<best&&va!=="pl"?" Сказуемое стоит перед однородными подлежащими, поэтому может быть в единственном числе.":"";
@@ -388,19 +417,26 @@ function analyzeT(T,part){
  else if(mainV!=null)warn.push("Не нашёл подлежащее. Возможно, это односоставное предложение (например, «Темнеет.» или «Читаю книгу.») — проверь сам.");
  // «Москва — столица»
  if(!Object.keys(predOf).length){const pi=role.indexOf("p");if(pi>=0&&/[—–-]/.test(T[pi].p)){const n=T.findIndex((t,i)=>i>pi&&t.t==="noun"&&!role[i]);if(n>=0){role[n]="s";predOf[n]={ix:[n],desc:"именное сказуемое после тире"}}}
-  if(!Object.keys(predOf).length)warn.push("Не нашёл сказуемое. Если в предложении есть глагол, программа его не узнала — проверь сам.")}
+  const pureNP=T.every(x=>["adj","noun","num","part"].includes(x.t)||x.t==="conj");
+  if(!Object.keys(predOf).length&&pureNP&&role.includes("p"))notes.push(`Это назывное (односоставное) предложение: главный член — подлежащее «${T[role.indexOf("p")].w}», оно называет предмет или явление.`);
+  else if(!Object.keys(predOf).length)warn.push("Не нашёл сказуемое. Если в предложении есть глагол, программа его не узнала — проверь сам.")}
  Object.values(predOf).forEach(({ix,desc})=>groups.push(["s",ix,`«${Wd(ix)}» — ${desc}. Отвечает на вопрос что делает? что сделал? каков? каково?`]));
  // остальные члены
  T.forEach((t,i)=>{if(role[i])return;
-  if(t.t==="num"){const h=t.head;if(h!=null&&role[h]){const g=groups.find(g=>g[1].includes(h));if(g){g[1].unshift(i);g[1].sort((a,b)=>a-b);role[i]=g[0]}}return}
+  if(t.t==="num"){return;const h=t.head;if(h!=null&&role[h]){const g=groups.find(g=>g[1].includes(h));if(g){g[1].unshift(i);g[1].sort((a,b)=>a-b);role[i]=g[0]}}return}
   if(t.t==="adj"){let h=t.head!=null?t.head:-1;if(h<0){for(let k=i+1;k<T.length;k++){if(T[k].t==="noun"||T[k].t==="pron"){h=k;break}if(T[k].t!=="adj")break}}if(h<0)for(let k=i-1;k>=0;k--)if(T[k].t==="noun"){h=k;break}
    G("o",[i],`«${t.w}» — ${t.det?"местоимение":t.prt?"причастие":"прилагательное"}, отвечает на вопрос какой? ${t.det?"чей? ":""}${h>=0?`и относится к слову «${T[h].w}»`:""} → определение`);return}
   if(t.t==="grnd"){G("b",[i],`«${t.w}» — деепричастие, отвечает на вопрос что делая? что сделав? → обстоятельство. Если при нём есть зависимые слова, это деепричастный оборот (такие обороты программа пока не выделяет)`);return}
+  if(t.t==="short"&&verbs.some(v=>!T[v].link)){G("o",[i],`«${t.w}» — обособленный уточняющий член: поясняет подлежащее (кто именно?), выделяется запятой. В школе такие слова подчёркивают как приложение (волнистой); как подлежащее — тоже засчитывается.`,["p"]);return}
   if(t.t==="adv"||t.t==="short"){G("b",[i],MEASURE.has(t.c)?`«${t.w}» — наречие меры и степени (насколько? в какой степени?) → обстоятельство`:`«${t.w}» — наречие, отвечает на вопрос как? когда? где? → обстоятельство`);return}
   if(t.t==="noun"&&!t.lx&&/о$/.test(t.c)&&verbs.some(v=>Math.abs(v-i)===1)&&!(T[i+1]&&T[i+1].t==="noun")){G("b",[i],`«${t.w}» — похоже на наречие на -о рядом с глаголом → обстоятельство (если это существительное, будет дополнением)`);return}
   if(t.t==="inf"){const mv=verbs.filter(v=>v<i&&MOTION.test(T[v].c)).pop();if(mv!=null){G("b",[i],`${T[mv].w} (зачем?) ${t.w} — инфинитив цели после глагола движения → обстоятельство цели. Составного сказуемого здесь нет: глагол «${T[mv].w}» имеет полный смысл и без инфинитива. В некоторых пособиях такой инфинитив включают в сказуемое — этот ответ тоже засчитывается.`,["s"]);return}}
   // существительное в родительном падеже сразу после другого существительного — несогласованное определение («птицы (каких?) событий»)
-  if(t.t==="noun"&&T[i-1]&&T[i-1].t==="noun"&&!T[i-1].p&&hasCase(t,"gen")){G("o",[i],`${T[i-1].w} (чей? какой?) ${t.w} — существительное в родительном падеже при другом существительном → несогласованное определение. Если вопрос задаётся от глагола (кого? чего?), это дополнение — такой ответ тоже засчитывается.`,["d"]);return}
+  if(t.depOf!=null){G("o",[i],`${T[t.depOf].w} (чего? какой?) ${t.w} — несогласованное определение; порядок слов обратный, как в стихах: «${T[t.depOf].w} ${t.w}». Дополнение тоже засчитывается.`,["d"]);return}
+  {let k=i-1;const mids=[];while(k>=0&&!T[k].p&&(T[k].t==="adj"||T[k].t==="num")){mids.push(T[k]);k--}
+   const genAdj=mids.length&&mids.every(m=>m.t==="num"||/(ого|его|ой|ей|ых|их)$/.test(m.c));
+   if(mids.length&&k>=0&&T[k].t==="noun"&&!T[k].p&&hasCase(t,"gen")&&(genAdj||!hasCase(t,"acc"))){G("o",[i],`${T[k].w} (чего? какой?) ${t.w} — существительное в родительном падеже при другом существительном → несогласованное определение. Если вопрос задаётся от глагола (кого? чего?), это дополнение — такой ответ тоже засчитывается.`,["d"]);return}}
+  if(t.t==="noun"&&T[i-1]&&T[i-1].t==="noun"&&!T[i-1].p&&hasCase(t,"gen")&&!(hasCase(t,"acc")&&T[i-2]&&T[i-2].t==="verb")){G("o",[i],`${T[i-1].w} (чей? какой?) ${t.w} — существительное в родительном падеже при другом существительном → несогласованное определение. Если вопрос задаётся от глагола (кого? чего?), это дополнение — такой ответ тоже засчитывается.`,["d"]);return}
   if(t.t==="noun"||t.t==="pobl"||t.t==="pron"||t.t==="inf"){
    const after=T[i-1]&&T[i-1].t==="noun"&&!T[i-1].p&&t.t==="noun";
    const QS={acc:a=>a.an?"кого?":"что?",gen:a=>a.an?"кого?":"чего?",dat:a=>a.an?"кому?":"чему?",ins:a=>a.an?"кем?":"чем?",prep:a=>a.an?"о ком?":"о чём?"};
@@ -423,6 +459,8 @@ function analyzeT(T,part){
   G(isG?"b":"o",ix,isG?`«${w}» — деепричастный оборот: деепричастие с зависимыми словами. Весь оборот — один член предложения, обстоятельство (что делая? что сделав?), и подчёркивается целиком.`:`«${w}» — причастный оборот: причастие с зависимыми словами. Весь оборот — один член предложения, определение${h>=0?` к слову «${T[h].w}»`:""} (какой?), и подчёркивается целиком.`);
   T[hd].oborot=1;
  });
+ T.forEach((t,i)=>{if(t.t!=="num"||role[i])return;const h=t.head!=null?t.head:(T[i+1]&&!t.p&&T[i+1].t==="noun"?i+1:null);if(h==null||!role[h])return;
+  const g=groups.find(g=>g[1].includes(h));if(g){g[1].push(i);g[1].sort((a,b)=>a-b);role[i]=g[0]}});
  introSegs.forEach(sg=>G("n",sg,`«${sg.map(i=>T[i].w).join(" ")}» — вводное слово: выражает отношение говорящего (уверенность, порядок мыслей, источник) и выделяется запятыми. Вводные слова не члены предложения, их не подчёркивают.`));
  const sideSeg=new Set([...introSegs,...vocSegs.filter(sg=>role[sg[0]]==="n")].flatMap(sg=>[sg[sg.length-1],sg[0]-1]));
  // запятые между однородными членами тоже не делают предложение сложным
@@ -447,6 +485,8 @@ function splitClauses(T){
  if(cur.length)segs.push(cur);
  const all=[{ix:C.map((_,i)=>i)}];
  if(segs.length<2)return all;
+ // «тускло звёзды мерцают»: при втором глаголе в отрезке слово-омоним наречия и глагола — наречие
+ segs.forEach(sg=>{const vs=sg.filter(i=>C[i].t==="verb"&&!C[i].link);if(vs.length>1)vs.forEach(i=>{if(C[i].altD&&sg.filter(j=>C[j].t==="verb").length>1)C[i].t="adv"})});
  const isPred=t=>t.t==="verb"||t.t==="short"||t.state;
  const fvAgr=ix=>{const v=ix.map(i=>C[i]).find(t=>t.t==="verb"&&t.agr);return v?v.agr:null};
  const info=segs.map(sg=>{
@@ -461,14 +501,23 @@ function splitClauses(T){
   const va=fvAgr(sg);
   const strongNom=ts.some(t=>t.t==="pron"&&t.c!=="кто"&&agrScore(t,va)>=3||t.t==="noun"&&t.lx&&t.lx.some(a=>a.c==="nom")&&!t.lx.some(a=>a.c==="acc")&&agrScore(t,va)>=3);
   const weakNom=ts.some(t=>t.t==="noun"&&agrScore(t,va)>=3);
+  const shortOnly=ts.every(t=>t.t==="short"||t.t==="conj"||t.t==="noun"&&(DICT.get(t.c)||[]).some(a=>a.p==="S"));
   const adjPred=ts.every(t=>["adj","adj?","neg","adv"].includes(t.t))&&ts.some(t=>(t.t==="adj"||t.t==="adj?")&&!t.det);
   const nomNoun=ts.some(t=>t.t==="noun"&&(t.lx?t.lx.some(a=>a.c==="nom"):!OBL.test(t.c)));
   const pureNP=ts.every(t=>["adj","adj?","noun"].includes(t.t));
-  return{sg,adjPred,coordVerb,nomNoun,pureNP,hasPred:!intro&&ts.some(isPred),startsSub,startsCoord:COORD.has(f.c),verbInitial,va,strongNom,weakNom};
+  const inan=!ts.some(t=>t.t==="noun"&&t.lx&&t.lx.some(a=>a.an));
+  return{sg,adjPred,coordVerb,nomNoun,pureNP,inan,intro,hasPred:!intro&&ts.some(isPred)&&!(shortOnly&&sg[0]>0),startsSub,startsCoord:COORD.has(f.c),verbInitial,va,strongNom,weakNom};
  });
+ {let carry=false;segs.forEach((sg,k)=>{info[k].semiAfter=carry;if(!info[k].intro)carry=false;if(/;/.test(C[sg[sg.length-1]].p))carry=true})}
+ const anyImp=C.some(t=>t.t==="verb"&&t.tense==="imp");
  const cl=[];let pending=[];
  info.forEach(s=>{
   const last=cl[cl.length-1];
+  // после «;» начинается новая часть, даже без глагола: «…; это произведение — одно из лучших»
+  if(!s.hasPred&&s.semiAfter&&s.nomNoun&&last&&last.pred){const mv=pending.filter(p=>p.semiAfter).flatMap(p=>p.sg);last.ix=last.ix.filter(i=>!mv.includes(i));cl.push({ix:[...mv,...s.sg],pred:true,sub:false,coord:false});pending=[];return}
+  // назывная часть в начале: «Тёмная ночь, только пули свистят по степи…»
+  const nxt=info[info.indexOf(s)+1];
+  if(!last&&!s.hasPred&&!s.intro&&s.pureNP&&s.nomNoun&&s.inan&&!anyImp&&nxt&&nxt.hasPred&&!nxt.startsSub&&(nxt.strongNom||nxt.weakNom)){cl.push({ix:[...s.sg],pred:true,sub:false,coord:false});return}
   if(!s.hasPred&&last&&last.pred)pending.push(s);
   if(!s.hasPred&&s.adjPred&&last&&last.sub){const w0=[...cl].reverse().find(c=>!c.pred&&!c.sub);if(w0){w0.ix.push(...s.sg);w0.pred=true;return}}
   if(!s.hasPred){if(last)last.ix.push(...s.sg);else cl.push({ix:[...s.sg],pred:false,sub:false,coord:false});return}
