@@ -506,8 +506,99 @@ function analyze(text){
  const type=hasSub&&(hasCo||hasB)||hasCo&&hasB?"сложное предложение с разными видами связи":hasSub?"сложноподчинённое предложение":hasCo?"сложносочинённое предложение":advW.length?`сложное предложение, части которого связаны наречием «${advW[0].toLowerCase()}» (вид связи в таких предложениях учебники определяют по-разному — сверься со своим)`:"бессоюзное сложное предложение";
  const lines=parts.map((c,k)=>`${k+1}) ${c.sub?"придаточная":"главная/независимая"}: «${c.ix.map(i=>T[i].w).join(" ")}»`);
  notes.unshift(`Это ${type}: ${parts.length} ${parts.length<5?"части":"частей"}, у каждой своя грамматическая основа. Схема: ${sch}`,...lines);
- return{w,pun,g,warn,notes};
+ const ctype=hasSub&&(hasCo||hasB)||hasCo&&hasB?["raz"]:hasSub?["spp"]:hasCo?["ssp"]:advW.length?["ssp","bsp"]:["bsp"];
+ return{w,pun,g,warn,notes,meta:{complex:true,ctype}};
 }
+
+/* ---------- подробный разбор: виды членов предложения и характеристика ---------- */
+// Каждый вид — список допустимых ответов (первый — основной). null — программа не уверена и примет любой ответ.
+const KIND_NAMES={pgs:"ПГС",sgs:"СГС",sis:"СИС",mesta:"места",vremeni:"времени",obraza:"образа действия",mery:"меры и степени",prichiny:"причины",celi:"цели",usloviya:"условия",ustupki:"уступки",sogl:"согласованное",nesogl:"несогласованное",pril:"приложение",kach:"качественное",otn:"относительное",prit:"притяжательное",pryam:"прямое",kosv:"косвенное",soyuz:"союз",predlog:"предлог",chastica:"частица",obr:"обращение",vvodn:"вводное слово",mezhd:"междометие",povest:"повествовательное",vopros:"вопросительное",pobud:"побудительное",voskl:"восклицательное",nevoskl:"невосклицательное",prost:"простое",slozh:"сложное",dvu:"двусоставное",odno:"односоставное",rasp:"распространённое",nerasp:"нераспространённое",osl:"осложнённое",neosl:"неосложнённое",ssp:"сложносочинённое",spp:"сложноподчинённое",bsp:"бессоюзное",raz:"с разными видами связи"};
+const KINDS_OF={s:["pgs","sgs","sis"],b:["mesta","vremeni","obraza","mery","prichiny","celi","usloviya","ustupki"],o:["sogl","nesogl","pril"],d:["pryam","kosv"],n:["soyuz","predlog","chastica","obr","vvodn","mezhd"],adj:["kach","otn","prit"]};
+const KIND_WHY={pgs:"простое глагольное: один глагол в любой форме (в том числе «будет читать»)",sgs:"составное глагольное: вспомогательный глагол или слово «рад, должен, нужно» + инфинитив",sis:"составное именное: связка (быть, стать, являться — может быть пропущена) + именная часть",
+ mesta:"отвечает на вопрос где? куда? откуда?",vremeni:"отвечает на вопрос когда? как долго? как часто?",obraza:"отвечает на вопрос как? каким образом?",mery:"отвечает на вопрос насколько? в какой степени?",prichiny:"отвечает на вопрос почему? отчего?",celi:"отвечает на вопрос зачем? с какой целью?",usloviya:"отвечает на вопрос при каком условии?",ustupki:"отвечает на вопрос несмотря на что?",
+ sogl:"согласуется с определяемым словом в роде, числе и падеже",nesogl:"не согласуется: существительное в косвенном падеже или сочетание с предлогом",pril:"определение-существительное, даёт предмету другое название",
+ kach:"признак может проявляться в большей или меньшей степени: можно сказать «очень …» или «… -ее»",otn:"признак через отношение к предмету, материалу, месту, времени: деревянный — из дерева, летний — летом",prit:"принадлежность лицу или животному, отвечает на вопрос чей?: мамин, лисий",
+ pryam:"винительный падеж без предлога (или родительный при отрицании): действие прямо переходит на предмет",kosv:"любой другой падеж или сочетание с предлогом",
+ soyuz:"служебное слово, соединяет однородные члены или части сложного предложения",predlog:"служебное слово, подчёркивается вместе со своим словом",chastica:"служебное слово, придаёт оттенок значения",obr:"называет того, к кому обращаются, выделяется запятыми",vvodn:"выражает отношение говорящего, выделяется запятыми, его можно убрать",mezhd:"выражает чувство или побуждение: ах, ой, эй"};
+const TIME_N=/^(утр|дн|ден|вечер|ноч|недел|месяц|год|час|минут|секунд|понедельник|вторник|сред[уые]|четверг|пятниц|суббот|воскресень|зим|лет[оау]|весн|осен|перемен|урок|каникул|праздник|рассвет|закат|полд|полноч|сутк|врем)/;
+const ADV_T=L("утром днем вечером ночью летом зимой весной осенью сегодня вчера завтра всегда часто редко иногда никогда долго давно недавно скоро рано поздно сейчас теперь потом тогда снова опять уже еще сначала затем вскоре ежедневно наконец сразу когда");
+const ADV_P=L("здесь там тут туда сюда оттуда отсюда домой дома далеко близко везде всюду нигде наверху внизу впереди сзади вверх вниз справа слева рядом вокруг кругом вперед назад где куда откуда");
+const ADV_M=L("очень немного совсем слишком чуть почти едва весьма довольно крайне совершенно чересчур дважды трижды много мало вдвое втрое");
+const ADV_C=L("поэтому оттого потому сгоряча спросонья почему");
+const ADV_G=L("нарочно специально назло зачем");
+const PREP_B={в:"mesta",во:"mesta",на:"mesta",у:"mesta",около:"mesta",возле:"mesta",под:"mesta",подо:"mesta",над:"mesta",за:"mesta",перед:"mesta",между:"mesta",среди:"mesta",вдоль:"mesta",по:"mesta",к:"mesta",ко:"mesta",из:"mesta",от:"mesta",с:"mesta",со:"mesta",мимо:"mesta",вокруг:"mesta",сквозь:"mesta",через:"mesta",до:"mesta",после:"vremeni","из-за":"prichiny","из-под":"mesta",благодаря:"prichiny",для:"celi",без:"obraza",при:"usloviya",против:"mesta"};
+const POBL_ACC=L("меня тебя его ее нас вас их себя него нее них кого");
+const qKind=ex=>{
+ const m=/\((где|куда|откуда|когда|сколько времени|как часто|как долго|как|насколько|почему|отчего|зачем)\?\)/.exec(ex);
+ if(m)return {где:"mesta",куда:"mesta",откуда:"mesta",когда:"vremeni","сколько времени":"vremeni","как часто":"vremeni","как долго":"vremeni",как:"obraza",насколько:"mery",почему:"prichiny",отчего:"prichiny",зачем:"celi"}[m[1]];
+ const w=/обстоятельств\S* (места|времени|образа действия|меры|причины|цели|условия|уступки)/.exec(ex);
+ return w?{места:"mesta",времени:"vremeni","образа действия":"obraza",меры:"mery",причины:"prichiny",цели:"celi",условия:"usloviya",уступки:"ustupki"}[w[1]]:null;
+};
+function detail(item){
+ const T=item.w.map(w=>{const c=w.toLowerCase().replace(/ё/g,"е");return Object.assign({w,c},cls(c))});
+ const neg=T.some(t=>t.t==="neg");
+ const groups=item.g.map(([role,ix,ex])=>{
+  const ts=ix.map(i=>T[i]);let kind=null,adj=null;
+  if(role==="s"){
+   kind=/кратк\S* прилагательн[^.]*инфинитив|категории состояния[^.]*инфинитив/.test(ex)?["sgs"]:/простое глагольное/.test(ex)?["pgs"]:/составное глагольное/.test(ex)?["sgs"]:/составное именное|нулевой связкой|категории состояния|краткое прилагательное|именное сказуемое/.test(ex)?["sis"]:ts.some(t=>t.t==="inf")&&ts.length>1&&!ts.some(t=>/^буд/.test(t.c))?["sgs"]:ts.length>1&&ts.some(t=>t.link)?["sis"]:["pgs"];
+  }else if(role==="b"){
+   const q=qKind(ex);
+   if(q)kind=[q];
+   else if(/деепричастн/.test(ex)||ts.some(t=>t.t==="grnd"))kind=["obraza","vremeni","prichiny","usloviya","ustupki"];
+   else if(/инфинитив цели/.test(ex)||ts.length===1&&ts[0].t==="inf")kind=["celi"];
+   else if(ts.length===1){const c=ts[0].c;kind=ADV_T.has(c)||TIME_N.test(c)&&ts[0].t==="noun"?["vremeni"]:ADV_P.has(c)?["mesta"]:ADV_M.has(c)?["mery"]:ADV_C.has(c)?["prichiny"]:ADV_G.has(c)?["celi"]:ts[0].t==="adv"?["obraza"]:null}
+   else{const pr=ts.find(t=>t.t==="prep"),n=ts.filter(t=>t.t!=="prep"&&t.t!=="adj").pop();
+    kind=n&&TIME_N.test(n.c)?["vremeni"]:pr&&PREP_B[pr.c]?[PREP_B[pr.c]]:null}
+  }else if(role==="o"){
+   if(/приложени/.test(ex))kind=["pril"];
+   else if(ts.some(t=>t.t==="prep")||ts.length===1&&ts[0].t==="noun"&&!isNom(ts[0])||/несогласованн/.test(ex)&&!/если подходит/.test(ex))kind=["nesogl"];
+   else if(ts.length===1&&ts[0].t==="noun"&&isNom(ts[0]))kind=["pril","sogl"];
+   else kind=["sogl"];
+   if(ts.length===1&&(ts[0].t==="adj"||ts[0].t==="adj?")&&!ts[0].det&&!ts[0].prt){
+    const lx=DICT.get(ts[0].c),a=lx&&lx.find(x=>x.p==="A"&&x.kind);
+    adj=a?[a.kind]:/^[а-я]+(ин|ов|ев)(а|о|ы|у|ой|ым|ом|ых|ыми)?$/.test(ts[0].c)&&!/(нн|инн)/.test(ts[0].c)?["prit"]:null;
+    if(!a&&!adj)adj=null;
+   }
+  }else if(role==="d"){
+   if(ts.some(t=>t.t==="prep"))kind=["kosv"];
+   else if(ts[0].t==="inf")kind=["kosv","pryam"];
+   else if(ts[0].t==="pobl"||ts[0].t==="poss")kind=POBL_ACC.has(ts[0].c)?["pryam"]:["kosv"];
+   else if(ts[0].lx){const cs=ts[0].lx.map(a=>a.c);kind=cs.includes("acc")?["pryam"]:cs.includes("gen")&&neg?["pryam","kosv"]:["kosv"]}
+   else kind=/[ую]$/.test(ts[0].c)?["pryam","kosv"]:null;
+  }else if(role==="n"){
+   kind=/обращени/.test(ex)?["obr"]:/вводн/.test(ex)?["vvodn"]:/частица в роли союза/.test(ex)?["chastica","soyuz"]:/союз/.test(ex)?["soyuz"]:null;
+  }
+  return{role,ix,kind,adj};
+ });
+ // неподчёркнутые слова вне групп
+ const inG=new Set(item.g.flatMap(g=>g[1]));
+ const ntype=T.map((t,i)=>{if(inG.has(i))return null;
+  if(t.t==="conj")return{kind:["soyuz"],need:true};
+  if(t.t==="prep")return{kind:["predlog"],need:false};
+  if(t.t==="part"||t.t==="neg")return{kind:["chastica"],need:false};
+  const lx=DICT.get(t.c);if(lx&&lx.some(a=>a.p==="I"))return{kind:["mezhd"],need:true};
+  return null});
+ // характеристика
+ const end=(item.pun[item.pun.length-1]||"");
+ const imp=T.some(t=>t.t==="verb"&&t.tense==="imp")||/^(давай|давайте|пусть)$/.test(T[0].c);
+ const ch={cel:[/\?/.test(end)?"vopros":imp?"pobud":"povest"],inton:[/!/.test(end)?"voskl":"nevoskl"]};
+ const meta=item.meta||{};
+ if(meta.complex){ch.osnovy=["slozh"];ch.ctype=meta.ctype}
+ else{
+  ch.osnovy=["prost"];
+  const hasP=item.g.some(g=>g[0]==="p"),hasS=item.g.some(g=>g[0]==="s");
+  ch.sostav=[hasP&&hasS?"dvu":"odno"];
+  ch.rasp=[item.g.some(g=>"odb".includes(g[0]))?"rasp":"nerasp"];
+  const role=T.map(()=>null);item.g.forEach(g=>g[1].forEach(i=>role[i]=g[0]));
+  let osl=item.g.some(g=>g[0]==="n"&&/обращени|вводн/.test(g[2])||/оборот:/.test(g[2]))||item.g.filter(g=>g[0]==="s").length>1;
+  item.g.forEach(g=>{const ix=[...g[1]].sort((a,b)=>a-b);for(let k=1;k<ix.length;k++)if(ix[k]-ix[k-1]>1&&T.slice(ix[k-1]+1,ix[k]).every(t=>t.t==="conj"))osl=true});
+  for(let i=0;i+2<T.length;i++)if(role[i]&&role[i]!=="n"&&role[i]===role[i+2]&&T[i+1].t==="conj"&&["и","или","а","но","да"].includes(T[i+1].c))osl=true;
+  for(let i=0;i+1<T.length;i++)if(role[i]&&role[i]!=="n"&&role[i]===role[i+1]&&/,/.test(item.pun[i]||"")&&!item.g.some(g=>g[1].includes(i)&&g[1].includes(i+1)&&/оборот/.test(g[2])))osl=true;
+  ch.oslozh=[osl?"osl":"neosl"];
+ }
+ return{groups,ntype,ch};
+}
+
 const isPrep=w=>PREP.has(String(w).toLowerCase().replace(/ё/g,"е"));
-return{R,BANK,fromBank,gen,analyze,isPrep};
+return{R,BANK,fromBank,gen,analyze,isPrep,detail,KIND_NAMES,KINDS_OF,KIND_WHY};
 })();

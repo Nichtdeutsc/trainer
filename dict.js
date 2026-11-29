@@ -10,7 +10,8 @@ var RUDICT = (() => {
     switch (p) {
       case "N": return { p: "N", g: a, c: b, n: c, an: d === "a" };
       case "V": return { p: "V", t: a, agr: b || null };
-      case "A": return { p: "A", prt: a === "p" };
+      // разряд прилагательного: q — качественное, r — относительное, s — притяжательное; m, n — местоименное и порядковое (разряда нет)
+      case "A": return { p: "A", prt: a === "p", kind: { q: "kach", r: "otn", s: "prit" }[a] || null };
       case "O": return { p: "O", c: a, n: b };
       default: return { p };
     }

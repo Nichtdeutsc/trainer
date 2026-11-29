@@ -74,7 +74,25 @@ const CASES=[
 let ok=0;
 for(const b of CORE.BANK){const e=CORE.fromBank(b),it=CORE.analyze(b.t);if(roles(e)===roles(it))ok++;else console.log("СБОРНИК ✗",b.t,"\n   ждём",roles(e),"\n   вышло",roles(it))}
 for(const [s,exp,need] of CASES){if(need==="big"&&!big){ok++;continue}const it=CORE.analyze(s),r=roles(it);if(r===exp)ok++;else console.log("✗",s,"\n   ждём",exp,"\n   вышло",r,it.notes,it.warn)}
+// подробный разбор: вид члена предложения по его словам
+const DCASES=[
+ ["Брат начал читать новую книгу.",{"начал читать":"sgs","новую":"sogl","книгу":"pryam"},{"новую":"kach"}],
+ ["Река была спокойной.",{"была спокойной":"sis"},{}],
+ ["Мамина сумка лежала на столе.",{"лежала":"pgs","на столе":"mesta","Мамина":"sogl"},{"Мамина":"prit"}],
+ ["Мы поехали на дачу через неделю.",{"на дачу":"mesta","через неделю":"vremeni"},{}],
+ ["Мы поехали чинить ноутбук.",{"чинить":"celi"},{}],
+ ["Брат будет читать книгу.",{"будет читать":"pgs"},{}],
+ ["Пап, сын, конечно, сломал деревянный стул!",{"Пап":"obr","конечно":"vvodn"},{"деревянный":"otn"}],
+ ["Мне очень холодно.",{"холодно":"sis","очень":"mery"},{}],
+];
+let dok=0;
+for(const [sent,exp,adj] of DCASES){const it=CORE.analyze(sent),D=CORE.detail(it);let good=true;
+ for(const [words,k] of Object.entries(exp)){const g=D.groups.find(g=>g.ix.map(i=>it.w[i]).join(" ")===words);if(!g||!g.kind||g.kind[0]!==k){good=false;console.log("✗ вид",sent,words,"ждём",k,"вышло",g&&g.kind)}}
+ for(const [words,k] of Object.entries(adj)){const g=D.groups.find(g=>g.ix.map(i=>it.w[i]).join(" ")===words);if(!g||!g.adj||g.adj[0]!==k){good=false;console.log("✗ разряд",sent,words,"ждём",k,"вышло",g&&g.adj)}}
+ if(good)dok++}
+const ch=CORE.detail(CORE.analyze("Иди сюда!")).ch;if(ch.cel[0]==="pobud"&&ch.inton[0]==="voskl"&&ch.sostav[0]==="odno")dok++;else console.log("✗ характеристика «Иди сюда!»",ch);
+console.log(`Подробный разбор: ${dok}/${DCASES.length+1}.`);
 const total=CORE.BANK.length+CASES.length;
 let bad=0;for(let i=0;i<2000;i++)for(const ps of [false,true]){const it=CORE.gen(ps);const seen=new Set();it.g.forEach(g=>g[1].forEach(x=>{if(seen.has(x))bad++;seen.add(x)}));if(seen.size!==it.w.length)bad++}
 console.log(`Анализатор${big?" (с большим словарём)":""}: ${ok}/${total}. Генератор: ${bad?bad+" ошибок":"без ошибок"}.`);
-process.exit(ok===total&&!bad?0:1);
+process.exit(ok===total&&!bad&&dok===DCASES.length+1?0:1);

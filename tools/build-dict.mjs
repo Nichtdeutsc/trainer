@@ -36,7 +36,7 @@ export function convert(gr) {
   const n = has("plur") ? "pl" : has("sing") ? "sg" : "";
   switch (pos) {
     case "NOUN": return ["N", g, c, n, has("anim") ? "a" : ""].join("|");
-    case "ADJF": return "A";
+    case "ADJF": return has("Apro") ? "A|m" : has("Anum") ? "A|n" : has("Poss") ? "A|s" : has("Qual") ? "A|q" : "A|r";
     case "PRTF": return "A|p";
     case "ADJS": case "PRTS": return "S";
     case "COMP": case "ADVB": return "D";
