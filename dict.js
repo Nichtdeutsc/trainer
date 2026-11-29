@@ -2,38 +2,30 @@
    Хранится в сжатом виде: основа + номер парадигмы (список «окончание:тег»).
    Пока словарь не загружен или недоступен, анализатор работает на встроенном мини-словаре и правилах. */
 var RUDICT = (() => {
-    const D = { ready: false, lemmas: 0, forms: 0, error: null };
-    let stems = null,
-        pars = null,
-        tagObj = null,
-        maxSuf = 0;
+    const D = {ready: false, lemmas: 0, forms: 0, error: null};
+    let stems = null, pars = null, tagObj = null, maxSuf = 0;
 
     function tagToObj(t) {
         const [p, a, b, c, d] = t.split("|");
         switch (p) {
             case "N":
-                return { p: "N", g: a, c: b, n: c, an: d === "a" };
+                return {p: "N", g: a, c: b, n: c, an: d === "a"};
             case "V":
-                return { p: "V", t: a, agr: b || null };
+                return {p: "V", t: a, agr: b || null};
             // разряд прилагательного: q — качественное, r — относительное, s — притяжательное; m, n — местоименное и порядковое (разряда нет)
             case "A":
-                return {
-                    p: "A",
-                    prt: a === "p",
-                    kind: { q: "kach", r: "otn", s: "prit" }[a] || null,
-                };
+                return {p: "A", prt: a === "p", kind: {q: "kach", r: "otn", s: "prit"}[a] || null};
             case "O":
-                return { p: "O", c: a, n: b };
+                return {p: "O", c: a, n: b};
             default:
-                return { p };
+                return {p};
         }
     }
 
     D.parse = text => {
         const lines = text.split("\n");
         if (!/^#ruDict v1/.test(lines[0])) throw new Error("неверный формат словаря");
-        let i = 1,
-            mode = "";
+        let i = 1, mode = "";
         const tags = [];
         pars = [];
         stems = new Map();
@@ -45,25 +37,25 @@ var RUDICT = (() => {
                 mode = l;
                 continue;
             }
-            if (mode === "#T") tags.push(l);
+            if (mode === "#T")
+                tags.push(l);
             else if (mode === "#P") {
                 const m = new Map();
                 for (const it of l.split(",")) {
-                    const k = it.lastIndexOf(":"),
-                        suf = it.slice(0, k),
-                        id = +it.slice(k + 1);
+                    const k = it.lastIndexOf(":"), suf = it.slice(0, k), id = +it.slice(k + 1);
                     if (!m.has(suf)) m.set(suf, []);
                     m.get(suf).push(id);
                     if (suf.length > maxSuf) maxSuf = suf.length;
                 }
                 pars.push(m);
-            } else if (mode === "#L") {
-                const k = l.indexOf("\t"),
-                    st = l.slice(0, k),
-                    pid = +l.slice(k + 1);
+            }
+            else if (mode === "#L") {
+                const k = l.indexOf("\t"), st = l.slice(0, k), pid = +l.slice(k + 1);
                 const arr = stems.get(st);
-                if (arr) arr.push(pid);
-                else stems.set(st, [pid]);
+                if (arr)
+                    arr.push(pid);
+                else
+                    stems.set(st, [pid]);
             }
         }
         tagObj = tags.map(tagToObj);
@@ -77,8 +69,7 @@ var RUDICT = (() => {
     // Все разборы слова: массив объектов того же вида, что и во встроенном словаре.
     D.get = word => {
         if (!D.ready) return undefined;
-        const out = [],
-            seen = new Set();
+        const out = [], seen = new Set();
         for (let i = Math.max(0, word.length - maxSuf); i <= word.length; i++) {
             const ids = stems.get(word.slice(0, i));
             if (!ids) continue;

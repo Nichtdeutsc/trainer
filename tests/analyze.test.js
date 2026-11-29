@@ -1,20 +1,18 @@
 // Запуск: node tests/analyze.test.js
-const fs = require("fs"),
-    path = require("path");
+const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
 // Если рядом лежит собранный большой словарь (dict/ru.txt), тесты прогоняются и с ним.
 const big = fs.existsSync(path.join(root, "dict/ru.txt")) && !process.env.NO_BIG_DICT;
-const src = ["lexicon.js", "dict.js", "core.js"]
-    .map(f => fs.readFileSync(path.join(root, f), "utf8"))
-    .join("\n");
-const { CORE, RUDICT } = new Function(src + ";return {CORE,RUDICT}")();
+const src =
+    ["lexicon.js", "dict.js", "core.js"].map(f => fs.readFileSync(path.join(root, f), "utf8")).join("\n");
+const {CORE, RUDICT} = new Function(src + ";return {CORE,RUDICT}")();
 if (big) {
     RUDICT.parse(fs.readFileSync(path.join(root, "dict/ru.txt"), "utf8"));
     console.log(`Большой словарь: ${RUDICT.lemmas} лемм`);
 }
 const roles = it => {
     const r = it.w.map(() => "-");
-    it.g.forEach(([x, ix]) => ix.forEach(i => (r[i] = x)));
+    it.g.forEach(([x, ix]) => ix.forEach(i => r[i] = x));
     return r.join("");
 };
 // p подлежащее, s сказуемое, o определение, d дополнение, b обстоятельство, - не член
@@ -82,38 +80,29 @@ const CASES = [
     ["Вставай, проклятьем заклеймённый, Весь мир голодных и рабов!", "snnnnnnn", "big"],
     [
         "По тонкой невидимой нити, По самой кратчайшей прямой Бессонные птицы событий В приёмник слетаются мой.",
-        "boobboobopobbso",
-        "big",
+        "boobboobopobbso", "big"
     ],
     [
-        "Скажи-ка, дядя, ведь не даром Москва, спаленная пожаром, Французу отдана?",
-        "sn--bpoods",
-        "big",
+        "Скажи-ка, дядя, ведь не даром Москва, спаленная пожаром, Французу отдана?", "sn--bpoods", "big"
     ],
     [
         "Прошло несколько недель, и жизнь моя в Белогорской крепости сделалась для меня не только сносною, но даже и приятною.",
-        "sppnpobobsdd--s---s",
-        "big",
+        "sppnpobobsdd--s---s", "big"
     ],
     ["Мы поехали чинить ноутбук.", "psbd"],
     ["Если б я был султан, я б имел трёх жён.", "nspsspssdd", "big"],
     ["Все танцуют, стар и млад.", "pso-o", "big"],
     [
-        "Через рябь солёных волн и сквозь сосен частокол слышится карельский звон.",
-        "bboo-bobsop",
-        "big",
+        "Через рябь солёных волн и сквозь сосен частокол слышится карельский звон.", "bboo-bobsop", "big"
     ],
     ["По полям, по полям синий трактор едет к нам.", "bbbbopsbb", "big"],
     ["В победе бессмертных идей коммунизма мы видим грядущее нашей страны.", "bbooopsdoo", "big"],
     [
-        "Их сурово воспитала молчаливая тайга, бури грозные Байкала и сибирские снега.",
-        "dbsoppoo-op",
-        "big",
+        "Их сурово воспитала молчаливая тайга, бури грозные Байкала и сибирские снега.", "dbsoppoo-op", "big"
     ],
     [
         "Тёмная ночь, только пули свистят по степи, только ветер гудит в проводах, тускло звёзды мерцают.",
-        "op-psbb-psbbbps",
-        "big",
+        "op-psbb-psbbbps", "big"
     ],
     ["Сломал ноутбук сын!", "sdp", "big"],
     ["Студенты внимательно слушали лектора.", "pbsd"],
@@ -121,50 +110,48 @@ const CASES = [
 ];
 let ok = 0;
 for (const b of CORE.BANK) {
-    const e = CORE.fromBank(b),
-        it = CORE.analyze(b.t);
-    if (roles(e) === roles(it)) ok++;
-    else console.log("СБОРНИК ✗", b.t, "\n   ждём", roles(e), "\n   вышло", roles(it));
+    const e = CORE.fromBank(b), it = CORE.analyze(b.t);
+    if (roles(e) === roles(it))
+        ok++;
+    else
+        console.log("СБОРНИК ✗", b.t, "\n   ждём", roles(e), "\n   вышло", roles(it));
 }
 for (const [s, exp, need] of CASES) {
     if (need === "big" && !big) {
         ok++;
         continue;
     }
-    const it = CORE.analyze(s),
-        r = roles(it);
-    if (r === exp) ok++;
-    else console.log("✗", s, "\n   ждём", exp, "\n   вышло", r, it.notes, it.warn);
+    const it = CORE.analyze(s), r = roles(it);
+    if (r === exp)
+        ok++;
+    else
+        console.log("✗", s, "\n   ждём", exp, "\n   вышло", r, it.notes, it.warn);
 }
 
 // подробный разбор: вид члена предложения по его словам
 const DCASES = [
     [
         "Брат начал читать новую книгу.",
-        { "начал читать": "sgs", новую: "sogl", книгу: "pryam" },
-        { новую: "kach" },
+        {"начал читать": "sgs", "новую": "sogl", "книгу": "pryam"}, {"новую": "kach"}
     ],
-    ["Река была спокойной.", { "была спокойной": "sis" }, {}],
+    ["Река была спокойной.", {"была спокойной": "sis"}, {}],
     [
-        "Мамина сумка лежала на столе.",
-        { лежала: "pgs", "на столе": "mesta", Мамина: "sogl" },
-        { Мамина: "prit" },
+        "Мамина сумка лежала на столе.", {"лежала": "pgs", "на столе": "mesta", "Мамина": "sogl"},
+        {"Мамина": "prit"}
     ],
-    ["Мы поехали на дачу через неделю.", { "на дачу": "mesta", "через неделю": "vremeni" }, {}],
-    ["Мы поехали чинить ноутбук.", { чинить: "celi" }, {}],
-    ["Брат будет читать книгу.", { "будет читать": "pgs" }, {}],
+    ["Мы поехали на дачу через неделю.", {"на дачу": "mesta", "через неделю": "vremeni"}, {}],
+    ["Мы поехали чинить ноутбук.", {"чинить": "celi"}, {}],
+    ["Брат будет читать книгу.", {"будет читать": "pgs"}, {}],
     [
-        "Пап, сын, конечно, сломал деревянный стул!",
-        { Пап: "obr", конечно: "vvodn" },
-        { деревянный: "otn" },
+        "Пап, сын, конечно, сломал деревянный стул!", {"Пап": "obr", "конечно": "vvodn"},
+        {"деревянный": "otn"}
     ],
-    ["Мне очень холодно.", { холодно: "sis", очень: "mery" }, {}],
-    ["Мы жили в кирпичном доме.", { "в доме": "mesta" }, { кирпичном: "otn" }],
+    ["Мне очень холодно.", {"холодно": "sis", "очень": "mery"}, {}],
+    ["Мы жили в кирпичном доме.", {"в доме": "mesta"}, {"кирпичном": "otn"}],
 ];
 let dok = 0;
 for (const [sent, exp, adj] of DCASES) {
-    const it = CORE.analyze(sent),
-        D = CORE.detail(it);
+    const it = CORE.analyze(sent), D = CORE.detail(it);
     let good = true;
     for (const [words, k] of Object.entries(exp)) {
         const g = D.groups.find(g => g.ix.map(i => it.w[i]).join(" ") === words);
@@ -183,8 +170,10 @@ for (const [sent, exp, adj] of DCASES) {
     if (good) dok++;
 }
 const ch = CORE.detail(CORE.analyze("Иди сюда!")).ch;
-if (ch.cel[0] === "pobud" && ch.inton[0] === "voskl" && ch.sostav[0] === "odno") dok++;
-else console.log("✗ характеристика «Иди сюда!»", ch);
+if (ch.cel[0] === "pobud" && ch.inton[0] === "voskl" && ch.sostav[0] === "odno")
+    dok++;
+else
+    console.log("✗ характеристика «Иди сюда!»", ch);
 
 // части речи
 const PCASES = [
@@ -199,12 +188,11 @@ for (const [sent, exp, need] of PCASES) {
         dok++;
         continue;
     }
-    const it = CORE.analyze(sent),
-        got = CORE.detail(it)
-            .pos.map(p => (p ? p[0] : "-"))
-            .join(" ");
-    if (got === exp) dok++;
-    else console.log("✗ части речи", sent, "\n   ждём", exp, "\n   вышло", got);
+    const it = CORE.analyze(sent), got = CORE.detail(it).pos.map(p => p ? p[0] : "-").join(" ");
+    if (got === exp)
+        dok++;
+    else
+        console.log("✗ части речи", sent, "\n   ждём", exp, "\n   вышло", got);
 }
 console.log(`Подробный разбор: ${dok}/${DCASES.length + 1 + PCASES.length}.`);
 const total = CORE.BANK.length + CASES.length;
@@ -213,16 +201,12 @@ for (let i = 0; i < 2000; i++) {
     for (const ps of [false, true]) {
         const it = CORE.gen(ps);
         const seen = new Set();
-        it.g.forEach(g =>
-            g[1].forEach(x => {
-                if (seen.has(x)) bad++;
-                seen.add(x);
-            })
-        );
+        it.g.forEach(g => g[1].forEach(x => {
+            if (seen.has(x)) bad++;
+            seen.add(x);
+        }));
         if (seen.size !== it.w.length) bad++;
     }
 }
-console.log(
-    `Анализатор${big ? " (с большим словарём)" : ""}: ${ok}/${total}. Генератор: ${bad ? bad + " ошибок" : "без ошибок"}.`
-);
+console.log(`Анализатор${big ? " (с большим словарём)" : ""}: ${ok}/${total}. Генератор: ${bad ? bad + " ошибок" : "без ошибок"}.`);
 process.exit(ok === total && !bad && dok === DCASES.length + 1 + PCASES.length ? 0 : 1);

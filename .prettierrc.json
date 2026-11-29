@@ -1,8 +1,0 @@
-{
-  "tabWidth": 4,
-  "printWidth": 100,
-  "singleQuote": false,
-  "arrowParens": "avoid",
-  "trailingComma": "es5",
-  "overrides": [{ "files": ["*.json", "*.webmanifest", "*.yml"], "options": { "tabWidth": 2 } }]
-}

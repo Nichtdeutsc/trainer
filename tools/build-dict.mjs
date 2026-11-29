@@ -14,9 +14,9 @@
 //
 // Слово = основа + окончание, поэтому 5 млн форм хранятся как ~400 тыс. основ и несколько тысяч парадигм.
 
-import { createReadStream, writeFileSync, mkdirSync } from "node:fs";
-import { createInterface } from "node:readline";
-import { dirname } from "node:path";
+import {createReadStream, writeFileSync, mkdirSync} from "node:fs";
+import {createInterface} from "node:readline";
+import {dirname} from "node:path";
 
 const [inPath, outPath = "dict/ru.txt"] = process.argv.slice(2);
 if (!inPath) {
@@ -40,13 +40,19 @@ const CASE = {
     loct: "prep",
     loc1: "prep",
     loc2: "prep",
-    voct: "voc",
+    voct: "voc"
 };
-const GEN = { masc: "m", femn: "f", neut: "n", "ms-f": "c" };
+const GEN = {
+    masc: "m",
+    femn: "f",
+    neut: "n",
+    "ms-f": "c"
+};
 
 // Переводит теги OpenCorpora в короткий внутренний тег. null — форму пропускаем.
 export function convert(gr) {
-    for (const g of gr) if (SKIP.has(g)) return null;
+    for (const g of gr)
+        if (SKIP.has(g)) return null;
     const has = g => gr.includes(g);
     const pos = gr[0];
     const c = gr.map(g => CASE[g]).find(Boolean) || "";
@@ -56,15 +62,11 @@ export function convert(gr) {
         case "NOUN":
             return ["N", g, c, n, has("anim") ? "a" : ""].join("|");
         case "ADJF":
-            return has("Apro")
-                ? "A|m"
-                : has("Anum")
-                  ? "A|n"
-                  : has("Poss")
-                    ? "A|s"
-                    : has("Qual")
-                      ? "A|q"
-                      : "A|r";
+            return has("Apro")   ? "A|m"
+                   : has("Anum") ? "A|n"
+                   : has("Poss") ? "A|s"
+                   : has("Qual") ? "A|q"
+                                 : "A|r";
         case "PRTF":
             return "A|p";
         case "ADJS":
@@ -103,13 +105,10 @@ export function convert(gr) {
 }
 
 const norm = s => s.toLowerCase().replace(/ё/g, "е");
-const tagIds = new Map(),
-    tags = [];
-const parIds = new Map(),
-    pars = [];
+const tagIds = new Map(), tags = [];
+const parIds = new Map(), pars = [];
 const lemmas = [];
-let forms = [],
-    formCount = 0;
+let forms = [], formCount = 0;
 
 function tagId(t) {
     if (!tagIds.has(t)) {
@@ -125,7 +124,8 @@ function flush() {
     let stem = forms[0][0];
     for (const [f] of forms) {
         let k = 0;
-        while (k < stem.length && k < f.length && stem[k] === f[k]) k++;
+        while (k < stem.length && k < f.length && stem[k] === f[k])
+            k++;
         stem = stem.slice(0, k);
     }
     const items = [...new Set(forms.map(([f, t]) => f.slice(stem.length) + ":" + tagId(t)))].sort();
@@ -139,7 +139,7 @@ function flush() {
     forms = [];
 }
 
-const rl = createInterface({ input: createReadStream(inPath, "utf8"), crlfDelay: Infinity });
+const rl = createInterface({input: createReadStream(inPath, "utf8"), crlfDelay: Infinity});
 for await (const raw of rl) {
     const line = raw.trim();
     if (!line) {
@@ -152,10 +152,7 @@ for await (const raw of rl) {
         continue;
     } // номер леммы
     const word = norm(line.slice(0, tab));
-    const gr = line
-        .slice(tab + 1)
-        .split(/[\s,]+/)
-        .filter(Boolean);
+    const gr = line.slice(tab + 1).split(/[\s,]+/).filter(Boolean);
     const t = convert(gr);
     if (t && !/[\s.]/.test(word)) forms.push([word, t]);
 }
@@ -163,12 +160,9 @@ flush();
 
 // одинаковые строки лемм (омонимы с одной основой и парадигмой) не нужны
 const uniq = [...new Set(lemmas)];
-const out =
-    [`#ruDict v1 ${uniq.length} ${formCount}`, "#T", ...tags, "#P", ...pars, "#L", ...uniq].join(
-        "\n"
-    ) + "\n";
-mkdirSync(dirname(outPath), { recursive: true });
+const out = [`#ruDict v1 ${uniq.length} ${formCount}`, "#T", ...tags, "#P", ...pars, "#L",
+    ...uniq].join("\n") +
+            "\n";
+mkdirSync(dirname(outPath), {recursive: true});
 writeFileSync(outPath, out);
-console.log(
-    `Готово: ${uniq.length} лемм, ${formCount} форм, ${pars.length} парадигм, ${tags.length} тегов, ${(out.length / 1048576).toFixed(1)} МБ → ${outPath}`
-);
+console.log(`Готово: ${uniq.length} лемм, ${formCount} форм, ${pars.length} парадигм, ${tags.length} тегов, ${(out.length / 1048576).toFixed(1)} МБ → ${outPath}`);

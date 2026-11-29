@@ -1368,21 +1368,19 @@
             if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
                 navigator.serviceWorker.register("sw.js").catch(() => {});
             {
-                const q = document.getElementById("q"),
-                    found = document.getElementById("found"),
-                    none = document.getElementById("none");
+                const q = document.getElementById("q"), found = document.getElementById("found"),
+                      none = document.getElementById("none");
                 const secs = [...document.querySelectorAll("#sheet section")];
                 // исходный HTML каждого раздела, чтобы снимать подсветку
                 const orig = new Map(secs.map(s => [s, s.innerHTML]));
                 const norm = s => s.toLowerCase().replace(/ё/g, "е");
                 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
                 function mark(el, re) {
-                    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT),
-                        nodes = [];
-                    while (walk.nextNode()) nodes.push(walk.currentNode);
+                    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+                    while (walk.nextNode())
+                        nodes.push(walk.currentNode);
                     nodes.forEach(n => {
-                        const t = n.nodeValue,
-                            m = [...norm(t).matchAll(re)];
+                        const t = n.nodeValue, m = [...norm(t).matchAll(re)];
                         if (!m.length) return;
                         const frag = document.createDocumentFragment();
                         let last = 0;

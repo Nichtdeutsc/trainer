@@ -90,8 +90,13 @@ node tests/analyze.test.js     # анализатор (если есть dict/ru
 
 ## Оформление кода
 
-Код отформатирован [Prettier](https://prettier.io), настройки — в `.prettierrc.json` (отступ 4 пробела, строки до 100 символов, двойные кавычки). Чтобы привести всё к тому же виду после правок:
+JS-код форматируется [clang-format](https://clang.llvm.org/docs/ClangFormat.html), настройки — в `.clang-format`:
+отступ 4 пробела, строки до 100 символов, `else` с новой строки после `}`, короткие объявления
+вроде `const a = 1, b = 2;` остаются в одну строку. После правок:
 
 ```
-npx prettier --write .
+sudo apt install clang-format   # один раз
+node tools/format.mjs
 ```
+
+Скрипт форматирует `.js`/`.mjs` файлы и встроенные `<script>` в `index.html` и `rules.html`.
