@@ -1,7 +1,7 @@
 // Запуск: node tests/analyze.test.js
 const fs=require("fs"),path=require("path");
 const root=path.join(__dirname,"..");
-const src=["lexicon.js","core.js"].map(f=>fs.readFileSync(path.join(root,"syntax",f),"utf8")).join("\n");
+const src=["lexicon.js","core.js"].map(f=>fs.readFileSync(path.join(root,f),"utf8")).join("\n");
 const CORE=new Function(src+";return CORE")();
 const roles=it=>{const r=it.w.map(()=>"-");it.g.forEach(([x,ix])=>ix.forEach(i=>r[i]=x));return r.join("")};
 // p подлежащее, s сказуемое, o определение, d дополнение, b обстоятельство, - не член
