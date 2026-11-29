@@ -282,7 +282,10 @@ function analyze(text){
   let s=agrScore(t,va);
   const isAnd=k=>T[k]&&T[k].t==="conj"&&["и","да","или"].includes(T[k].c);
   if(s>=-1&&s<3&&isNom(t)&&(isAnd(i+1)&&T[i+2]&&isNom(T[i+2])||isAnd(i-1)&&T[i-2]&&isNom(T[i-2])))s=3;
-  if(t.t==="pron")s+=3;if(mainV!=null&&i<mainV)s+=1;if(ADV.has(t.c))s-=5;if(T[i-1]&&T[i-1].t==="noun"&&!T[i-1].p)s-=2;
+  // Падеж важнее порядка слов: форма, которая может быть только именительным падежом
+  // («сын», «мама»; в винительном было бы «сына», «маму»), сильнее формы, совпадающей с винительным («ноутбук»).
+  if(t.lx&&t.lx.some(a=>a.c==="nom")&&!t.lx.some(a=>a.c==="acc"))s+=2;
+  if(t.t==="pron")s+=3;if(mainV!=null&&i<mainV)s+=1;if(ADV.has(t.c))s-=5;if(T[i-1]&&T[i-1].t==="noun"&&!T[i-1].p&&!(t.lx&&!t.lx.some(a=>a.c==="gen")))s-=2;
   if(s>bs){bs=s;best=i}});
  const need=impersonal?3:mainV!=null&&T[mainV].imp?6:(mainV==null?-99:1);
  if(best>=0&&bs>=need){
@@ -295,7 +298,11 @@ function analyze(text){
   const ag=mainV!=null&&bs>=4?` и согласуется со сказуемым «${T[mainV].w}»`:"";
   const before=ix.length>1&&mainV!=null&&mainV<best&&va!=="pl"?" Сказуемое стоит перед однородными подлежащими, поэтому может быть в единственном числе.":"";
   impersonal=false;
-  G("p",ix,`«${Wd(ix)}» — ${ix.length>1?(num>=0?"числительное с существительным, ":"однородные подлежащие, "):""}${T[best].t==="pron"?"местоимение":"существительное"} в именительном падеже${ag}. Вопрос: кто? что?${before}`);
+  const tb=T[best],onlyNom=tb.lx&&!tb.lx.some(a=>a.c==="acc");
+  const rival=onlyNom&&T.findIndex((t,k)=>k!==best&&t.t==="noun"&&!t.inPrep&&t.lx&&t.lx.some(a=>a.c==="nom")&&t.lx.some(a=>a.c==="acc"));
+  const why=rival>=0&&rival!==false?` Форма «${tb.w}» может быть только именительным падежом${tb.lx.some(a=>a.an)?" (это одушевлённое существительное, в винительном падеже было бы иначе)":""}, а у слова «${T[rival].w}» именительный и винительный падежи совпадают. Порядок слов в русском свободный, поэтому решает падеж, а не место в предложении.`:"";
+  const subjQ=tb.t==="pron"?"кто? что?":tb.lx?(tb.lx.some(a=>a.an)?"кто?":"что?"):"кто? что?";
+  G("p",ix,`«${Wd(ix)}» — ${ix.length>1?(num>=0?"числительное с существительным, ":"однородные подлежащие, "):""}${tb.t==="pron"?"местоимение":"существительное"} в именительном падеже${ag}. Вопрос: ${subjQ}${before}${why}`);
  }else if(impersonal){notes.push(`Это безличное (односоставное) предложение: подлежащего в нём нет и быть не может. Главный член — сказуемое «${Wd(Object.values(predOf)[0].ix)}».`)}
  else if(mainV!=null&&T[mainV].imp)notes.push(`Это односоставное предложение: сказуемое «${T[mainV].w}» стоит в повелительном наклонении, подлежащего нет.`);
  else if(mainV!=null&&/(ет|ит)ся$/.test(T[mainV].c)&&!T.some(t=>t.t==="noun"&&!t.inPrep&&isNom(t)))notes.push(`Похоже на безличное предложение: подлежащего нет, главный член — сказуемое «${T[mainV].w}». Если подлежащее всё же есть, программа его не узнала.`);
@@ -314,8 +321,14 @@ function analyze(text){
   if(t.t==="noun"&&!t.lx&&/о$/.test(t.c)&&verbs.some(v=>Math.abs(v-i)===1)&&!(T[i+1]&&T[i+1].t==="noun")){G("b",[i],`«${t.w}» — похоже на наречие на -о рядом с глаголом → обстоятельство (если это существительное, будет дополнением)`);return}
   if(t.t==="noun"||t.t==="pobl"||t.t==="pron"||t.t==="inf"){
    const after=T[i-1]&&T[i-1].t==="noun"&&!T[i-1].p&&t.t==="noun";
-   const cs=t.lx&&!isNom(t)?" (так указано в словаре)":"";
-   G("d",[i],`«${t.w}» — ${t.t==="inf"?"инфинитив":t.t==="noun"?"существительное":"местоимение"} в косвенном падеже${cs}, отвечает на вопрос кого? чего? кому? что? чем? → дополнение`+(after?`. Стоит после слова «${T[i-1].w}» — если подходит вопрос какой? чей?, это несогласованное определение`:""));return}
+   const QS={acc:a=>a.an?"кого?":"что?",gen:a=>a.an?"кого?":"чего?",dat:a=>a.an?"кому?":"чему?",ins:a=>a.an?"кем?":"чем?",prep:a=>a.an?"о ком?":"о чём?"};
+   const CN={acc:"винительном",gen:"родительном",dat:"дательном",ins:"творительном",prep:"предложном"};
+   const an=t.lx?t.lx.filter(a=>QS[a.c]):[];
+   const qs=[...new Set(an.map(a=>QS[a.c](a)))],cn=[...new Set(an.map(a=>CN[a.c]))];
+   const vw=mainV!=null&&T[mainV]?T[mainV].w+" ":"";
+   const inanAcc=t.lx&&t.lx.some(a=>a.c==="acc"&&!a.an)&&t.lx.some(a=>a.c==="nom")?" У неодушевлённых существительных винительный падеж совпадает с именительным, поэтому подлежащим это слово быть не может, если подлежащее уже есть.":"";
+   const caseTxt=cn.length?`в ${cn.join(" или ")} падеже`:"в косвенном падеже";
+   G("d",[i],(qs.length?`${vw}(${qs.join(" / ")}) ${t.w} — `:`«${t.w}» — `)+`${t.t==="inf"?"инфинитив":t.t==="noun"?"существительное":"местоимение"} ${caseTxt} → дополнение.${inanAcc}`+(after?`. Стоит после слова «${T[i-1].w}» — если подходит вопрос какой? чей?, это несогласованное определение`:""));return}
  });
  if(T.length>12||T.some((t,i)=>i<T.length-1&&/[,;:]/.test(t.p))||verbs.length>1&&T.some(t=>t.t==="conj"&&t.c!=="и"))warn.push("Похоже на сложное или осложнённое предложение: программа рассчитана на простые предложения, проверь результат особенно внимательно.");
  const w=T.map(t=>t.w),pun=T.map(t=>t.p.replace(/[—–]/g," —"));

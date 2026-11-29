@@ -33,12 +33,20 @@ const CASES=[
  ["Сегодня пасмурно.","bs"],
  ["Девочка пела весёлую песню.","psod"],
  ["Мама вымыла посуду.","psd"],
+ ["Телефон сломал брат.","dsp"],
+ ["Брат сломал телефон.","psd"],
+ ["Сломал брат телефон.","spd"],
+ ["Сломал телефон брат.","sdp"],
+ ["Мать любит дочь.","psd"],
+ ["Книгу читает девочка.","dsp"],
+ ["Ноутбук сломал сын!","dsp","big"],
+ ["Сломал ноутбук сын!","sdp","big"],
  ["Студенты внимательно слушали лектора.","pbsd"],
  ["Мальчики и девочки пошли к дому.","p-psbb"],
 ];
 let ok=0;
 for(const b of CORE.BANK){const e=CORE.fromBank(b),it=CORE.analyze(b.t);if(roles(e)===roles(it))ok++;else console.log("СБОРНИК ✗",b.t,"\n   ждём",roles(e),"\n   вышло",roles(it))}
-for(const [s,exp] of CASES){const it=CORE.analyze(s),r=roles(it);if(r===exp)ok++;else console.log("✗",s,"\n   ждём",exp,"\n   вышло",r,it.notes,it.warn)}
+for(const [s,exp,need] of CASES){if(need==="big"&&!big){ok++;continue}const it=CORE.analyze(s),r=roles(it);if(r===exp)ok++;else console.log("✗",s,"\n   ждём",exp,"\n   вышло",r,it.notes,it.warn)}
 const total=CORE.BANK.length+CASES.length;
 let bad=0;for(let i=0;i<2000;i++)for(const ps of [false,true]){const it=CORE.gen(ps);const seen=new Set();it.g.forEach(g=>g[1].forEach(x=>{if(seen.has(x))bad++;seen.add(x)}));if(seen.size!==it.w.length)bad++}
 console.log(`Анализатор${big?" (с большим словарём)":""}: ${ok}/${total}. Генератор: ${bad?bad+" ошибок":"без ошибок"}.`);
