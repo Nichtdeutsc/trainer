@@ -29,7 +29,10 @@ header{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content
 h1{font:700 clamp(28px,4.4vw,42px)/1.05 "PT Serif",serif;margin:0;text-wrap:balance}
 .sub{color:var(--mute);margin:6px 0 0}
 /* подробный разбор */
-.w .lab{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 1px);font:600 12px/1.1 "Golos Text",sans-serif;color:var(--pen);white-space:nowrap;pointer-events:none;letter-spacing:0}
+.w .lab,.w .pos{position:absolute;left:50%;transform:translateX(-50%);font:600 12px/1.1 "Golos Text",sans-serif;color:var(--pen);white-space:nowrap;pointer-events:none;letter-spacing:0}
+.w .pos{bottom:calc(100% + 1px);font-style:italic}
+.w .lab{top:calc(100% + 9px);font-size:11px}
+.tool .ico-pos{display:block;font:italic 600 15px/24px "PT Serif",serif}
 .card{position:absolute;z-index:5;background:var(--paper);border:1.5px solid var(--pen);border-radius:14px;padding:12px 14px;box-shadow:0 16px 34px -14px #0006;width:max-content;max-width:min(440px,calc(100% - 24px))}
 .card h4{margin:0 0 8px;font:600 15px/1.3 "Golos Text",sans-serif;padding-right:28px}
 .card .row-l{font-size:13px;color:var(--mute);margin:2px 0 4px}
@@ -173,23 +176,24 @@ RUDICT.load().then(d=>{st.textContent=d.ready?`Словарь: встроенн�
 {
 const {R,BANK,fromBank,gen,analyze,isPrep,detail,KIND_NAMES:KN,KINDS_OF,KIND_WHY}=CORE;
 const TAG='<svg class="ico-tag" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>';
-const TOOLS=[["p","Подлежащее"],["s","Сказуемое"],["o","Определение"],["d","Дополнение"],["b","Обстоятельство"],["k","Вид"],["x","Ластик"]];
+const TOOLS=[["p","Подлежащее"],["s","Сказуемое"],["o","Определение"],["d","Дополнение"],["b","Обстоятельство"],["k","Вид"],["c","Часть речи"],["x","Ластик"]];
 // короткие подписи над словами, как пишут в тетради
+const POSLAB={sushch:"сущ.",prilag:"прил.",chisl:"числ.",mest:"мест.",glag:"глаг.",prich:"прич.",deepr:"деепр.",narech:"нареч.",sost:"сост.",predlog:"предл.",soyuz:"союз",chastica:"част.",mezhd:"межд."};
 const LAB={pgs:"ПГС",sgs:"СГС",sis:"СИС",mesta:"места",vremeni:"врем.",obraza:"обр. д.",mery:"меры",prichiny:"прич.",celi:"цели",usloviya:"усл.",ustupki:"уступ.",sogl:"согл.",nesogl:"несогл.",pril:"прилож.",kach:"кач.",otn:"отн.",prit:"притяж.",pryam:"прям.",kosv:"косв.",soyuz:"союз",predlog:"предл.",chastica:"част.",obr:"обр.",vvodn:"вводн.",mezhd:"межд."};
 const CHROWS=[["cel","Цель высказывания",["povest","vopros","pobud"]],["inton","Интонация",["nevoskl","voskl"]],["osnovy","Число основ",["prost","slozh"]],["sostav","Главные члены",["dvu","odno"],"prost"],["rasp","Второстепенные",["rasp","nerasp"],"prost"],["oslozh","Осложнение",["neosl","osl"],"prost"],["ctype","Вид сложного",["ssp","spp","bsp","raz"],"slozh"]];
 const $=id=>document.getElementById(id);
 const cap=s=>s?s[0].toUpperCase()+s.slice(1)+".":"";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 let mode="full",src="bank",tool="p",item=null,bankI=0,marks=[],checked=false,counted=false,queue=[],done=0,tried=0;
-let ann=[],ann2=[],charSel={},det=null,cardI=-1;
+let ann=[],ann2=[],pos=[],posOn=true,charSel={},det=null,cardI=-1,cardMode="k";
 try{const v=JSON.parse(localStorage.getItem("synt")||"{}");done=v.d||0;tried=v.t||0}catch(e){}
 const save=()=>{try{localStorage.setItem("synt",JSON.stringify({d:done,t:tried}))}catch(e){}};
-const visTools=()=>TOOLS.filter(([k])=>mode==="det"||k!=="k"&&(mode==="full"||"psx".includes(k)));
+const visTools=()=>TOOLS.filter(([k])=>mode==="det"||!"kc".includes(k)&&(mode==="full"||"psx".includes(k)));
 const expected=()=>{const e=item.w.map(()=>"n");item.g.forEach(([r,ix])=>ix.forEach(i=>e[i]=(mode==="base"&&!"ps".includes(r))?"n":r));return e};
 const groups=()=>item.g.filter(([r])=>mode!=="base"||"ps".includes(r)).sort((a,b)=>Math.min(...a[1])-Math.min(...b[1]));
 const getDet=()=>det||(det=detail(item));
 function shuffle(){queue=BANK.map((_,i)=>i).filter(i=>i!==bankI);for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}}
-function setItem(it){item=it;marks=it?it.w.map(()=>""):[];ann=[];ann2=[];charSel={};det=null;checked=false;counted=false;closeCard();$("result").innerHTML="";draw()}
+function setItem(it){item=it;marks=it?it.w.map(()=>""):[];ann=[];ann2=[];pos=[];charSel={};det=null;checked=false;counted=false;closeCard();$("result").innerHTML="";draw()}
 function nextItem(){
   if(src==="bank"){if(!queue.length)shuffle();bankI=queue.shift();setItem(fromBank(BANK[bankI]))}
   else if(src==="gen"||src==="ps")setItem(gen(src==="ps"));
@@ -202,16 +206,16 @@ function draw(states){
   $("score").textContent=tried?`С первой попытки: ${done} из ${tried}`:"";
   $("next").hidden=own;
   if(!item){$("sent").innerHTML=`<p class="empty">Напиши предложение в поле выше и нажми «Разобрать». Потом подчеркни его сам и сравни с разбором программы.</p>`;$("warn").innerHTML="";$("tools").innerHTML="";$("charBox").hidden=true;return}
-  $("sent").innerHTML='<span class="bl" aria-hidden="true"></span>'+item.w.map((w,i)=>{const lab=mode==="det"?labOf(i):"";
-    return `<button class="w ${marks[i]?"r-"+marks[i]:""} ${states?states[i]:""}" data-i="${i}" aria-label="${esc(w)}${marks[i]?", "+R[marks[i]]:""}${lab?", "+lab:""}">${lab?`<span class="lab">${esc(lab)}</span>`:""}${esc(w)}</button>${esc(item.pun[i]||"")}`}).join(" ");
+  $("sent").innerHTML='<span class="bl" aria-hidden="true"></span>'+item.w.map((w,i)=>{const lab=mode==="det"?labOf(i):"",pl=mode==="det"&&pos[i]?POSLAB[pos[i]]:"";
+    return `<button class="w ${marks[i]?"r-"+marks[i]:""} ${states?states[i]:""}" data-i="${i}" aria-label="${esc(w)}${marks[i]?", "+R[marks[i]]:""}${pl?", "+pl:""}${lab?", "+lab:""}">${pl?`<span class="pos">${esc(pl)}</span>`:""}${lab?`<span class="lab">${esc(lab)}</span>`:""}${esc(w)}</button>${esc(item.pun[i]||"")}`}).join(" ");
   $("warn").innerHTML=own?["Разбор программы черновой: она определяет части речи по словарю и окончаниям и может ошибаться. Если не согласен, возможно, прав ты.",...(item.notes||[]),...(item.warn||[])].map(x=>`<p>${esc(x)}</p>`).join(""):"";
-  $("tools").innerHTML=visTools().map(([k,n],i)=>`<button class="tool" data-t="${k}" aria-pressed="${tool===k}"><span>${n} <kbd>${k==="x"?"0":i+1}</kbd></span>${k==="x"?'<span class="ico-er" aria-hidden="true"></span>':k==="k"?TAG:`<span class="pv r-${k}"></span>`}</button>`).join("");
+  $("tools").innerHTML=visTools().map(([k,n],i)=>`<button class="tool" data-t="${k}" aria-pressed="${tool===k}"><span>${n} <kbd>${k==="x"?"0":i+1}</kbd></span>${k==="x"?'<span class="ico-er" aria-hidden="true"></span>':k==="k"?TAG:k==="c"?'<span class="ico-pos" aria-hidden="true">сущ.</span>':`<span class="pv r-${k}"></span>`}</button>`).join("");
   drawChar();
   alignRules();
 }
 function drawChar(){
   const box=$("charBox");box.hidden=mode!=="det"||!item;if(box.hidden)return;
-  box.innerHTML=`<h4>Характеристика предложения</h4>`+CHROWS.filter(r=>!r[3]||charSel.osnovy===r[3]).map(([k,l,opts])=>`<div class="charrow" role="group" aria-label="${l}"><span class="lbl">${l}</span>${opts.map(o=>`<button class="pill" data-ch="${k}" data-v="${o}" aria-pressed="${charSel[k]===o}">${KN[o]}</button>`).join("")}</div>`).join("");
+  box.innerHTML=`<div class="charrow" role="group" aria-label="Части речи"><span class="lbl">Части речи</span><button class="pill" data-pos-on="1" aria-pressed="${posOn}">проверять</button><button class="pill" data-pos-on="0" aria-pressed="${!posOn}">не проверять</button></div><h4>Характеристика предложения</h4>`+CHROWS.filter(r=>!r[3]||charSel.osnovy===r[3]).map(([k,l,opts])=>`<div class="charrow" role="group" aria-label="${l}"><span class="lbl">${l}</span>${opts.map(o=>`<button class="pill" data-ch="${k}" data-v="${o}" aria-pressed="${charSel[k]===o}">${KN[o]}</button>`).join("")}</div>`).join("");
 }
 // Линии тетради проходят по базовой линии текста: сдвигаем линовку под первую строку предложения.
 function alignRules(){
@@ -225,10 +229,11 @@ new ResizeObserver(()=>{alignRules();if(cardI>=0)placeCard()}).observe(document.
 if(document.fonts)document.fonts.ready.then(alignRules);
 
 /* карточка вида у слова */
-function openCard(i){
-  cardI=i;const role=marks[i]||"n",c=$("card"),w=item.w[i];
+function openCard(i,m){
+  cardI=i;cardMode=m||cardMode;const role=marks[i]||"n",c=$("card"),w=item.w[i];
   const row=(lbl,key,opts,cur)=>`<div class="row-l">${lbl}</div><div class="opts">${opts.map(o=>`<button class="pill" data-k="${key}" data-v="${o}" aria-pressed="${cur===o}">${KN[o]}</button>`).join("")}</div>`;
   let body="";
+  if(cardMode==="c"){c.innerHTML=`<button class="x" data-close aria-label="Закрыть">×</button><h4>«${esc(w)}» — часть речи</h4>${row("Выбери часть речи","c",KINDS_OF.pos,pos[i])}`;c.hidden=false;placeCard();const f=c.querySelector(".pill[aria-pressed=true]")||c.querySelector(".pill");if(f)f.focus();return}
   if(role==="p")body=`<p>У подлежащего вида нет. Подпиши вид у сказуемого, второстепенных членов и неподчёркнутых слов.</p>`;
   else if(role==="n")body=row("Что это за слово","a",KINDS_OF.n,ann[i]);
   else{body=row(role==="s"?"Вид сказуемого":role==="b"?"Вид обстоятельства":role==="o"?"Вид определения":"Вид дополнения","a",KINDS_OF[role],ann[i]);
@@ -246,14 +251,16 @@ function placeCard(){
 function closeCard(){const c=$("card");if(c){c.hidden=true;c.innerHTML=""}cardI=-1}
 $("card").addEventListener("click",ev=>{
   if(ev.target.closest("[data-close]")){const i=cardI;closeCard();const b=document.querySelector(`#sent .w[data-i="${i}"]`);if(b)b.focus();return}
-  const p=ev.target.closest(".pill");if(!p)return;const i=cardI,arr=p.dataset.k==="b"?ann2:ann;
+  const p=ev.target.closest(".pill");if(!p)return;const i=cardI,arr=p.dataset.k==="b"?ann2:p.dataset.k==="c"?pos:ann;
   arr[i]=arr[i]===p.dataset.v?null:p.dataset.v;
   if(checked){checked=false;$("result").innerHTML=""}
   const role=marks[i]||"n";draw();
-  if(role==="o")openCard(i);else closeCard();
+  if(role==="o"&&p.dataset.k!=="c")openCard(i);else closeCard();
 });
 document.addEventListener("click",ev=>{if(!ev.target.isConnected)return;if(cardI>=0&&!ev.target.closest("#card")&&!ev.target.closest("#sent .w"))closeCard()});
-$("charBox").addEventListener("click",ev=>{const p=ev.target.closest(".pill");if(!p)return;const k=p.dataset.ch;
+$("charBox").addEventListener("click",ev=>{const p=ev.target.closest(".pill");if(!p)return;
+  if(p.dataset.posOn){posOn=p.dataset.posOn==="1";if(checked){checked=false;$("result").innerHTML=""}drawChar();return}
+  const k=p.dataset.ch;
   charSel[k]=charSel[k]===p.dataset.v?null:p.dataset.v;if(checked){checked=false;$("result").innerHTML=""}drawChar()});
 
 function check(reveal){
@@ -272,7 +279,8 @@ function check(reveal){
     if(reveal){ann=[];ann2=[];
       D.groups.forEach(g=>{if(g.kind)ann[g.ix[0]]=g.kind[0];if(g.adj)ann2[g.ix[0]]=g.adj[0]});
       D.ntype.forEach((n,i)=>{if(n&&n.need)ann[i]=n.kind[0]});
-      charSel={};Object.entries(D.ch).forEach(([k,v])=>charSel[k]=v[0])}
+      charSel={};Object.entries(D.ch).forEach(([k,v])=>charSel[k]=v[0]);
+      pos=D.pos.map(p=>p?p[0]:null)}
     const item_=(ok,words,txt)=>`<li class="${reveal?"info":ok?"ok":"no"}"><span class="m">${reveal?"•":ok?"✓":"✗"}</span><span><b>${esc(words)}</b> — ${txt}</span></li>`;
     const judge=(words,what,exp,got)=>{
       if(!exp){if(got)dItems.push(item_(true,words,`${what}: ${KN[got]}. Тут программа не уверена в ответе — проверь сам по справочнику.`));return}
@@ -288,6 +296,12 @@ function check(reveal){
       if(g.role==="o"&&g.adj)judge(wordsOf(g.ix),"разряд прилагательного",g.adj,g.ix.map(i=>ann2[i]).find(Boolean));
     });
     D.ntype.forEach((n,i)=>{if(!n||marks[i])return;const got=ann[i];if(!got&&!n.need)return;judge(w[i],"что это",n.kind,got)});
+    if(posOn){
+      const errs=[];let right=0,total=0;
+      D.pos.forEach((exp,i)=>{if(!exp)return;total++;const got=pos[i];if(got&&exp.includes(got))right++;else errs.push(`«${esc(w[i])}» — ${exp.map(k=>KN[k]).join(" или ")}${got?` (у тебя: ${KN[got]})`:" (не подписано)"}`)});
+      if(!reveal)dBad+=errs.length;
+      dItems.unshift(`<li class="${reveal?"info":errs.length?"no":"ok"}"><span class="m">${reveal?"•":errs.length?"✗":"✓"}</span><span><b>Части речи</b> — ${reveal?"подписаны над словами":`верно ${right} из ${total}`}.${!reveal&&errs.length?`<span class="you">${errs.join("; ")}</span>`:""} <a class="rl" href="rules.html#chasti-rechi">Как определить часть речи →</a></span></li>`);
+    }
     CHROWS.forEach(([k,l])=>{if(!D.ch[k])return;const exp=D.ch[k],got=charSel[k],okk=got&&exp.includes(got);if(!okk&&!reveal)dBad++;
       dItems.push(item_(okk,l,`${exp.map(x=>KN[x]).join(" или ")}`+(okk||reveal?"":`<span class="you">${got?"У тебя: "+KN[got]:"Не указано."}</span>`)))});
     nBad+=dBad;
@@ -310,8 +324,8 @@ function check(reveal){
   $("result").innerHTML=v+`<ul class="fb">${items.join("")}</ul>`+(dItems.length?`<p class="fb-h">Виды и характеристика <a class="rl" href="rules.html#vidy">сокращения и разряды →</a></p><ul class="fb">${dItems.join("")}</ul>`:"");
 }
 $("sent").addEventListener("click",ev=>{const b=ev.target.closest(".w");if(!b)return;const i=+b.dataset.i;
-  if(tool==="k"){if(cardI===i)closeCard();else openCard(i);return}
-  marks[i]=tool==="x"||marks[i]===tool?"":tool;if(tool==="x"){ann[i]=null;ann2[i]=null}
+  if(tool==="k"||tool==="c"){if(cardI===i&&cardMode===tool)closeCard();else openCard(i,tool);return}
+  marks[i]=tool==="x"||marks[i]===tool?"":tool;if(tool==="x"){ann[i]=null;ann2[i]=null;pos[i]=null}
   if(checked){checked=false;$("result").innerHTML=""}closeCard();draw()});
 $("tools").addEventListener("click",ev=>{const b=ev.target.closest(".tool");if(!b)return;tool=b.dataset.t;closeCard();draw()});
 $("check").onclick=()=>check(false);
@@ -328,7 +342,7 @@ document.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"&&cardI>=0){const i=cardI;closeCard();const b=document.querySelector(`#sent .w[data-i="${i}"]`);if(b)b.focus();return}
   if(ev.target.matches("input,textarea"))return;
   const vis=visTools();
-  if(ev.key==="0"){tool="x";closeCard();draw()}else if(/^[1-6]$/.test(ev.key)&&vis[+ev.key-1]&&vis[+ev.key-1][0]!=="x"){tool=vis[+ev.key-1][0];closeCard();draw()}
+  if(ev.key==="0"){tool="x";closeCard();draw()}else if(/^[1-7]$/.test(ev.key)&&vis[+ev.key-1]&&vis[+ev.key-1][0]!=="x"){tool=vis[+ev.key-1][0];closeCard();draw()}
   else if(ev.key==="Enter"&&!ev.target.closest("button"))check(false)});
 bankI=Math.floor(Math.random()*BANK.length);shuffle();setItem(fromBank(BANK[bankI]));
 }

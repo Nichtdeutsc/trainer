@@ -160,6 +160,8 @@ function guess(c){
  if(c.length>2&&(/[аеиуыя]л(а|о|и)?(ся|сь)?$/.test(c)||/(шел|шла|шло|шли|нес|несла|несли|рос|росла|росли|мог|могла|могли|лег|легла|легли)(ся|сь)?$/.test(c)))return{t:"verb",tense:"past",agr:vagr(c)};
  if(c.length>3&&/(ет|ит|ут|ют|ат|ят|ешь|ишь|ете|ите)(ся|сь)?$/.test(c))return{t:"verb",tense:"pres",agr:vagr(c)};
  if(/(ние|тие|вие|сие|рие|дие|лие|ье|ья|ьи|ью)$/.test(c))return{t:"noun"};
+ // действительные причастия: суффиксы -ущ-, -ющ-, -ащ-, -ящ-, -вш-
+ if(c.length>5&&/(ущ|ющ|ащ|ящ|вш)(ий|ая|ее|ие|его|ему|им|ем|ую|их|ими|ей)(ся|ся)?$/.test(c))return{t:"adj",prt:1};
  if(c.length>3&&/(ый|ая|яя|ое|ые|ого|ому|ую|юю|ых|ыми|ым|его|ему|ими)$/.test(c))return{t:"adj"};
  if(c.length>3&&/(ий|ие|ее|их|ой|ей|им|ом|ем)$/.test(c))return{t:"adj?"};
  return{t:"noun"};
@@ -398,7 +400,8 @@ function analyzeT(T,part){
  groups.forEach(([,ix])=>{for(let k=Math.min(...ix);k<Math.max(...ix);k++)sideSeg.add(k)});
  if(!part&&T.length>12||!part&&T.some((t,i)=>i<T.length-1&&/[,;:]/.test(t.p)&&!sideSeg.has(i))||verbs.length>1&&T.some(t=>t.t==="conj"&&t.c!=="и"))warn.push("Похоже на сложное или осложнённое предложение: программа рассчитана на простые предложения, проверь результат особенно внимательно.");
  const w=T.map(t=>t.w),pun=T.map(t=>t.p.replace(/[—–]/g," —"));
- return{w,pun,g:groups,warn,notes};
+ const types=T.map(t=>({t:t.t,c:t.c,prt:t.prt,det:t.det,state:t.state,rel:t.rel,lx:t.lx}));
+ return{w,pun,g:groups,warn,notes,types};
 }
 
 /* ---------- сложное предложение ---------- */
@@ -466,10 +469,11 @@ function analyze(text){
    r.warn.splice(k,1);
    r.notes.push(`Предложение простое (одна грамматическая основа), но осложнённое${what.length?": "+what.join(", "):" однородными или обособленными членами"}.`)}
   return r}
- const w=T.map(t=>t.w),pun=T.map(t=>t.p.replace(/[—–]/g," —")),g=[],warn=[],notes=[];
+ const w=T.map(t=>t.w),pun=T.map(t=>t.p.replace(/[—–]/g," —")),g=[],warn=[],notes=[],types=[];
  parts.forEach((cl,k)=>{
   const r=analyzeT(cl.ix.map(i=>({w:T[i].w,c:T[i].c,p:T[i].p})),true);
   r.g.forEach(([role,ix,ex])=>g.push([role,ix.map(j=>cl.ix[j]),ex]));
+  r.types.forEach((ty,j)=>{types[cl.ix[j]]=ty});
   r.notes.forEach(n=>notes.push(`Часть ${k+1}: ${n}`));r.warn.forEach(x=>warn.push(`Часть ${k+1}: ${x}`));
  });
  // союзы на границах частей — не члены предложения
@@ -507,13 +511,14 @@ function analyze(text){
  const lines=parts.map((c,k)=>`${k+1}) ${c.sub?"придаточная":"главная/независимая"}: «${c.ix.map(i=>T[i].w).join(" ")}»`);
  notes.unshift(`Это ${type}: ${parts.length} ${parts.length<5?"части":"частей"}, у каждой своя грамматическая основа. Схема: ${sch}`,...lines);
  const ctype=hasSub&&(hasCo||hasB)||hasCo&&hasB?["raz"]:hasSub?["spp"]:hasCo?["ssp"]:advW.length?["ssp","bsp"]:["bsp"];
- return{w,pun,g,warn,notes,meta:{complex:true,ctype}};
+ return{w,pun,g,warn,notes,types,meta:{complex:true,ctype}};
 }
 
 /* ---------- подробный разбор: виды членов предложения и характеристика ---------- */
 // Каждый вид — список допустимых ответов (первый — основной). null — программа не уверена и примет любой ответ.
 const KIND_NAMES={pgs:"ПГС",sgs:"СГС",sis:"СИС",mesta:"места",vremeni:"времени",obraza:"образа действия",mery:"меры и степени",prichiny:"причины",celi:"цели",usloviya:"условия",ustupki:"уступки",sogl:"согласованное",nesogl:"несогласованное",pril:"приложение",kach:"качественное",otn:"относительное",prit:"притяжательное",pryam:"прямое",kosv:"косвенное",soyuz:"союз",predlog:"предлог",chastica:"частица",obr:"обращение",vvodn:"вводное слово",mezhd:"междометие",povest:"повествовательное",vopros:"вопросительное",pobud:"побудительное",voskl:"восклицательное",nevoskl:"невосклицательное",prost:"простое",slozh:"сложное",dvu:"двусоставное",odno:"односоставное",rasp:"распространённое",nerasp:"нераспространённое",osl:"осложнённое",neosl:"неосложнённое",ssp:"сложносочинённое",spp:"сложноподчинённое",bsp:"бессоюзное",raz:"с разными видами связи"};
-const KINDS_OF={s:["pgs","sgs","sis"],b:["mesta","vremeni","obraza","mery","prichiny","celi","usloviya","ustupki"],o:["sogl","nesogl","pril"],d:["pryam","kosv"],n:["soyuz","predlog","chastica","obr","vvodn","mezhd"],adj:["kach","otn","prit"]};
+Object.assign(KIND_NAMES,{sushch:"существительное",prilag:"прилагательное",chisl:"числительное",mest:"местоимение",glag:"глагол",prich:"причастие",deepr:"деепричастие",narech:"наречие",sost:"слово категории состояния"});
+const KINDS_OF={pos:["sushch","prilag","chisl","mest","glag","prich","deepr","narech","sost","predlog","soyuz","chastica","mezhd"],s:["pgs","sgs","sis"],b:["mesta","vremeni","obraza","mery","prichiny","celi","usloviya","ustupki"],o:["sogl","nesogl","pril"],d:["pryam","kosv"],n:["soyuz","predlog","chastica","obr","vvodn","mezhd"],adj:["kach","otn","prit"]};
 const KIND_WHY={pgs:"простое глагольное: один глагол в любой форме (в том числе «будет читать»)",sgs:"составное глагольное: вспомогательный глагол или слово «рад, должен, нужно» + инфинитив",sis:"составное именное: связка (быть, стать, являться — может быть пропущена) + именная часть",
  mesta:"отвечает на вопрос где? куда? откуда?",vremeni:"отвечает на вопрос когда? как долго? как часто?",obraza:"отвечает на вопрос как? каким образом?",mery:"отвечает на вопрос насколько? в какой степени?",prichiny:"отвечает на вопрос почему? отчего?",celi:"отвечает на вопрос зачем? с какой целью?",usloviya:"отвечает на вопрос при каком условии?",ustupki:"отвечает на вопрос несмотря на что?",
  sogl:"согласуется с определяемым словом в роде, числе и падеже",nesogl:"не согласуется: существительное в косвенном падеже или сочетание с предлогом",pril:"определение-существительное, даёт предмету другое название",
@@ -534,6 +539,32 @@ const qKind=ex=>{
  const w=/обстоятельств\S* (места|времени|образа действия|меры|причины|цели|условия|уступки)/.exec(ex);
  return w?{места:"mesta",времени:"vremeni","образа действия":"obraza",меры:"mery",причины:"prichiny",цели:"celi",условия:"usloviya",уступки:"ustupki"}[w[1]]:null;
 };
+const ORD=/^(перв|втор|трет|четверт|пят|шест|седьм|восьм|девят|десят)(ый|ой|ий|ая|ое|ые|ого|ому|ым|ом|ую|ых|ыми|ья|ье|ьи|ьего|ьему|ьим|ьем|ьей|ью|ьих|ьими)$/;
+// Часть речи слова (список допустимых ответов) по его типу после разбора.
+function posOf(t){
+ const c=t.c,lx=DICT.get(c)||[];
+ switch(t.t){
+  case "prep":return["predlog"];
+  case "conj":return c==="что"?["soyuz","mest"]:c==="как"||c==="когда"?["soyuz","narech"]:["soyuz"];
+  case "part":return c==="нет"?["chastica","sost"]:["chastica"];
+  case "neg":return["chastica"];
+  case "pron":case "pobl":case "poss":return["mest"];
+  case "num":return["chisl"];
+  case "verb":case "inf":return["glag"];
+  case "grnd":return["deepr"];
+  case "short":return/^(рад|рада|рады|должен|должна|должно|должны)$/.test(c)?["prilag"]:["prilag","prich"];
+  case "intro":return null; // у вводных слов часть речи в школьном разборе обычно не подписывают
+  case "adj":case "adj?":
+   if(t.det||t.rel)return["mest"];if(t.prt)return["prich"];if(ORD.test(c))return["chisl","prilag"];
+   return t.t==="adj?"?["prilag","sushch"]:["prilag"];
+  case "adv":return t.state?["sost","narech"]:["narech"];
+  case "noun":
+   if(t.det||t.rel)return["mest"];
+   if(lx.some(a=>a.p==="I")&&!lx.some(a=>a.p==="N"))return["mezhd"];
+   return["sushch"];
+ }
+ return null;
+}
 function detail(item){
  const T=item.w.map(w=>{const c=w.toLowerCase().replace(/ё/g,"е");return Object.assign({w,c},cls(c))});
  const neg=T.some(t=>t.t==="neg");
@@ -558,7 +589,7 @@ function detail(item){
     const lx=DICT.get(ts[0].c),a=lx&&lx.find(x=>x.p==="A"&&x.kind);
     // словарь отмечает качественными и прилагательные с переносным значением («кирпичный цвет»), а в прямом («кирпичный дом») они относительные
     const relSuf=/(ичн|янн|ян|енн|чат)(ый|ий|ая|яя|ое|ее|ые|ие|ого|его|ому|ему|ым|им|ом|ем|ую|юю|ых|их|ыми|ими|ой|ей)$/.test(ts[0].c);
-    adj=a&&a.kind==="kach"&&relSuf?["otn","kach"]:a?[a.kind]:/^[а-я]+(ин|ов|ев)(а|о|ы|у|ой|ым|ом|ых|ыми)?$/.test(ts[0].c)&&!/(нн|инн)/.test(ts[0].c)?["prit"]:null;
+    adj=a&&a.kind==="kach"&&relSuf?["otn","kach"]:a?[a.kind]:!lx&&relSuf?["otn","kach"]:/^[а-я]+(ин|ов|ев)(а|о|ы|у|ой|ым|ом|ых|ыми)?$/.test(ts[0].c)&&!/(нн|инн)/.test(ts[0].c)?["prit"]:null;
     if(!a&&!adj)adj=null;
    }
   }else if(role==="d"){
@@ -598,7 +629,8 @@ function detail(item){
   for(let i=0;i+1<T.length;i++)if(role[i]&&role[i]!=="n"&&role[i]===role[i+1]&&/,/.test(item.pun[i]||"")&&!item.g.some(g=>g[1].includes(i)&&g[1].includes(i+1)&&/оборот/.test(g[2])))osl=true;
   ch.oslozh=[osl?"osl":"neosl"];
  }
- return{groups,ntype,ch};
+ const pos=(item.types||T).map((t,i)=>posOf(t&&t.t?t:T[i]));
+ return{groups,ntype,ch,pos};
 }
 
 const isPrep=w=>PREP.has(String(w).toLowerCase().replace(/ё/g,"е"));

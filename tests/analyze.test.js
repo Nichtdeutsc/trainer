@@ -92,8 +92,17 @@ for(const [sent,exp,adj] of DCASES){const it=CORE.analyze(sent),D=CORE.detail(it
  for(const [words,k] of Object.entries(adj)){const g=D.groups.find(g=>g.ix.map(i=>it.w[i]).join(" ")===words);if(!g||!g.adj||g.adj[0]!==k){good=false;console.log("✗ разряд",sent,words,"ждём",k,"вышло",g&&g.adj)}}
  if(good)dok++}
 const ch=CORE.detail(CORE.analyze("Иди сюда!")).ch;if(ch.cel[0]==="pobud"&&ch.inton[0]==="voskl"&&ch.sostav[0]==="odno")dok++;else console.log("✗ характеристика «Иди сюда!»",ch);
-console.log(`Подробный разбор: ${dok}/${DCASES.length+1}.`);
+// части речи
+const PCASES=[
+ ["Мамина сумка лежала на столе.","prilag sushch glag predlog sushch"],
+ ["Мальчик, читающий книгу, улыбался.","sushch prich sushch glag"],
+ ["Мне было очень холодно.","mest glag narech sost"],
+ ["Я знаю, что он прав.","mest glag soyuz mest prilag"],
+ ["Сын, увидев ноутбук, не обрадовался.","sushch deepr sushch chastica glag","big"],
+];
+for(const [sent,exp,need] of PCASES){if(need==="big"&&!big){dok++;continue}const it=CORE.analyze(sent),got=CORE.detail(it).pos.map(p=>p?p[0]:"-").join(" ");if(got===exp)dok++;else console.log("✗ части речи",sent,"\n   ждём",exp,"\n   вышло",got)}
+console.log(`Подробный разбор: ${dok}/${DCASES.length+1+PCASES.length}.`);
 const total=CORE.BANK.length+CASES.length;
 let bad=0;for(let i=0;i<2000;i++)for(const ps of [false,true]){const it=CORE.gen(ps);const seen=new Set();it.g.forEach(g=>g[1].forEach(x=>{if(seen.has(x))bad++;seen.add(x)}));if(seen.size!==it.w.length)bad++}
 console.log(`Анализатор${big?" (с большим словарём)":""}: ${ok}/${total}. Генератор: ${bad?bad+" ошибок":"без ошибок"}.`);
-process.exit(ok===total&&!bad&&dok===DCASES.length+1?0:1);
+process.exit(ok===total&&!bad&&dok===DCASES.length+1+PCASES.length?0:1);
