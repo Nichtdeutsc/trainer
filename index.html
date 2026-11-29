@@ -36,7 +36,8 @@ h1{font:700 clamp(28px,4.4vw,42px)/1.05 "PT Serif",serif;margin:0;text-wrap:bala
 .own.on{display:flex;flex-wrap:wrap}
 .own input{flex:1 1 320px;min-height:48px;padding:0 16px;font:400 17px "PT Serif",serif;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
 .own input:focus-visible{outline:3px solid var(--pen);outline-offset:1px}
-.sheet{position:relative;background:var(--paper);border-radius:18px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px #0004;
+/* Тетрадный лист всегда белый, как настоящая бумага: внутри него light-dark() берёт светлые значения в обеих темах. */
+.sheet{color-scheme:light;color:var(--ink);position:relative;background:var(--paper);border-radius:18px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px #0004,0 0 0 1px light-dark(transparent,#ffffff14);
 padding:clamp(22px,4vw,44px) clamp(18px,4vw,48px) clamp(22px,3vw,34px) clamp(42px,7vw,84px);
 background-image:repeating-linear-gradient(transparent 0 35px,var(--line) 35px 36px);background-position:0 18px;overflow:hidden}
 .sheet::before{content:"";position:absolute;top:0;bottom:0;left:clamp(26px,5vw,60px);width:2px;background:var(--margin)}
