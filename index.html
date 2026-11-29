@@ -39,10 +39,13 @@ h1{font:700 clamp(28px,4.4vw,42px)/1.05 "PT Serif",serif;margin:0;text-wrap:bala
 /* Тетрадный лист всегда белый, как настоящая бумага: внутри него light-dark() берёт светлые значения в обеих темах. */
 .sheet{color-scheme:light;color:var(--ink);position:relative;background:var(--paper);border-radius:18px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px #0004,0 0 0 1px light-dark(transparent,#ffffff14);
 padding:clamp(22px,4vw,44px) clamp(18px,4vw,48px) clamp(22px,3vw,34px) clamp(42px,7vw,84px);
-background-image:repeating-linear-gradient(transparent 0 35px,var(--line) 35px 36px);background-position:0 18px;overflow:hidden}
+--rule:36px;background-image:repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px),var(--line) calc(var(--rule) - 1px) var(--rule));background-position:0 var(--ruleY,18px);overflow:hidden}
 .sheet::before{content:"";position:absolute;top:0;bottom:0;left:clamp(26px,5vw,60px);width:2px;background:var(--margin)}
 .meta{display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px;margin-bottom:10px}
-.sent{font:400 clamp(26px,4.6vw,40px)/2.2 "PT Serif",serif;margin:0 0 6px;min-height:2.2em}
+/* Строка предложения — ровно две клетки линовки, а линовку скрипт сдвигает так, чтобы линия шла по базовой линии букв. */
+.sent{font:400 clamp(24px,4.2vw,38px)/calc(var(--rule)*2) "PT Serif",serif;margin:0 0 6px;min-height:calc(var(--rule)*2)}
+.bl{display:inline-block;width:0;height:0;vertical-align:baseline}
+.ico-er{display:block;width:24px;height:24px;background:currentColor;-webkit-mask:url(icons/eraser.png) center/contain no-repeat;mask:url(icons/eraser.png) center/contain no-repeat}
 .empty{font-size:18px;color:var(--mute);line-height:1.5}
 .w{position:relative;font:inherit;color:inherit;background:none;border:0;padding:0 3px;margin:0 1px;cursor:pointer;border-radius:8px;line-height:1.3}
 .w:hover{background:color-mix(in srgb,var(--pen) 10%,transparent)}
@@ -163,10 +166,21 @@ function draw(states){
   $("score").textContent=tried?`С первой попытки: ${done} из ${tried}`:"";
   $("next").hidden=own;
   if(!item){$("sent").innerHTML=`<p class="empty">Напиши простое предложение в поле выше и нажми «Разобрать». Потом подчеркни его сам и сравни с разбором программы.</p>`;$("warn").innerHTML="";$("tools").innerHTML="";return}
-  $("sent").innerHTML=item.w.map((w,i)=>`<button class="w ${marks[i]?"r-"+marks[i]:""} ${states?states[i]:""}" data-i="${i}" aria-label="${esc(w)}${marks[i]?", "+R[marks[i]]:""}">${esc(w)}</button>${esc(item.pun[i]||"")}`).join(" ");
+  $("sent").innerHTML='<span class="bl" aria-hidden="true"></span>'+item.w.map((w,i)=>`<button class="w ${marks[i]?"r-"+marks[i]:""} ${states?states[i]:""}" data-i="${i}" aria-label="${esc(w)}${marks[i]?", "+R[marks[i]]:""}">${esc(w)}</button>${esc(item.pun[i]||"")}`).join(" ");
   $("warn").innerHTML=own?["Разбор программы черновой: она определяет части речи по словарю и окончаниям и может ошибаться. Если не согласен, возможно, прав ты.",...(item.notes||[]),...(item.warn||[])].map(x=>`<p>${esc(x)}</p>`).join(""):"";
-  $("tools").innerHTML=TOOLS.filter(([k])=>mode==="full"||"psx".includes(k)).map(([k,n],i)=>`<button class="tool" data-t="${k}" aria-pressed="${tool===k}"><span>${n} <kbd>${k==="x"?"0":i+1}</kbd></span>${k==="x"?"":`<span class="pv r-${k}"></span>`}</button>`).join("");
+  $("tools").innerHTML=TOOLS.filter(([k])=>mode==="full"||"psx".includes(k)).map(([k,n],i)=>`<button class="tool" data-t="${k}" aria-pressed="${tool===k}"><span>${n} <kbd>${k==="x"?"0":i+1}</kbd></span>${k==="x"?'<span class="ico-er" aria-hidden="true"></span>':`<span class="pv r-${k}"></span>`}</button>`).join("");
+  alignRules();
 }
+// Линии тетради проходят по базовой линии текста: сдвигаем линовку под первую строку предложения.
+function alignRules(){
+  const sh=document.querySelector(".sheet"),bl=document.querySelector("#sent .bl");
+  if(!sh||!bl)return;
+  const rule=parseFloat(getComputedStyle(sh).getPropertyValue("--rule"))||36;
+  const off=bl.getBoundingClientRect().top-sh.getBoundingClientRect().top;
+  sh.style.setProperty("--ruleY",((((off-(rule-1))%rule)+rule)%rule).toFixed(2)+"px");
+}
+new ResizeObserver(()=>alignRules()).observe(document.querySelector(".sheet"));
+if(document.fonts)document.fonts.ready.then(alignRules);
 function check(reveal){
   if(!item)return;
   const e=expected(),w=item.w,own=src==="own";

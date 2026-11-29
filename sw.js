@@ -1,8 +1,8 @@
 // Офлайн-режим: после первого открытия сайт работает без интернета.
 // При изменении файлов увеличь номер версии, чтобы браузер обновил кэш.
-const VERSION = "v4";
+const VERSION = "v5";
 const CACHE = "syntax-" + VERSION;
-const FILES = ["./", "index.html", "core.js", "lexicon.js", "dict.js", "manifest.webmanifest", "icon.svg"];
+const FILES = ["./", "index.html", "core.js", "lexicon.js", "dict.js", "manifest.webmanifest", "icon.svg", "icons/eraser.png"];
 
 self.addEventListener("install", e => {
   // Большой словарь кладём в кэш сразу, чтобы офлайн он был доступен уже после первого визита.
