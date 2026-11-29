@@ -1,424 +1,1419 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Справочник: синтаксический разбор</title>
-<meta name="description" content="Правила синтаксического разбора: члены предложения, как подчёркивать, трудные случаи, сложные предложения.">
-<meta name="theme-color" content="#1f45b5">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<style>
-/* VOICE: спокойный учебник, как хорошая школьная памятка
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Справочник: синтаксический разбор</title>
+        <meta
+            name="description"
+            content="Правила синтаксического разбора: члены предложения, как подчёркивать, трудные случаи, сложные предложения."
+        />
+        <meta name="theme-color" content="#1f45b5" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <link rel="icon" href="icon.svg" type="image/svg+xml" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE: спокойный учебник, как хорошая школьная памятка
    IDEA: тетрадь-справочник: белые листы с полями, примеры подчёркнуты ручкой
    PICTURE: примеры с настоящими подчёркиваниями — те же линии, что в тренажёре
    COLOUR and TYPE: как в тренажёре: белая бумага, синие чернила, красная паста; PT Serif для текста, Golos Text для интерфейса
    LAYOUT: шапка с поиском, оглавление, разделы на листе одной колонкой */
-:root{color-scheme:light dark;
---bg:light-dark(#eef1f6,#12151b);--paper:light-dark(#fff,#1b1f27);--line:light-dark(#dbe3f1,#283041);
---ink:light-dark(#141821,#e7eaf1);--mute:light-dark(#5b6476,#9aa3b5);
---pen:light-dark(#1f45b5,#8fb0ff);--red:light-dark(#d0271d,#ff6f62);--ok:light-dark(#17803d,#5fd48a);
---margin:light-dark(#f2b5b0,#5a2d2b);--note:light-dark(#fff6d6,#2e2a1a);--hl:light-dark(#fff1a8,#5a4d10)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:20px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px)}
-a{color:var(--pen)}
-header{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:16px}
-h1{font:700 clamp(28px,4.4vw,42px)/1.05 "PT Serif",serif;margin:0;text-wrap:balance}
-.sub{color:var(--mute);margin:6px 0 0}
-.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--pen);color:var(--pen);text-decoration:none;font-weight:600}
-.search{display:flex;gap:10px;margin:0 0 14px}
-.search input{flex:1;min-height:48px;padding:0 16px;font:400 17px "Golos Text",sans-serif;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
-.search input:focus-visible,.back:focus-visible,.toc a:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
-.found{color:var(--mute);font-size:14px;margin:-6px 0 14px;min-height:1em}
-.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:0;list-style:none}
-.toc a{display:inline-block;padding:6px 12px;border-radius:999px;background:var(--paper);border:1px solid var(--line);text-decoration:none;font-size:14px;color:var(--ink)}
-.toc a:hover{border-color:var(--pen)}
-/* Лист всегда белый, как в тренажёре */
-.sheet{color-scheme:light;color:var(--ink);position:relative;background:var(--paper);border-radius:18px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px #0004,0 0 0 1px light-dark(transparent,#ffffff14);
-padding:clamp(22px,4vw,44px) clamp(18px,4vw,48px) clamp(22px,3vw,34px) clamp(42px,7vw,84px);overflow:hidden}
-.sheet::before{content:"";position:absolute;top:0;bottom:0;left:clamp(26px,5vw,60px);width:2px;background:var(--margin)}
-section{padding:6px 0 26px;border-bottom:1px solid var(--line);margin-bottom:22px}
-section:last-of-type{border-bottom:0;margin-bottom:0}
-section[hidden]{display:none}
-h2{font:700 clamp(24px,3vw,30px)/1.15 "PT Serif",serif;margin:8px 0 12px}
-h3{font:700 19px/1.3 "PT Serif",serif;margin:20px 0 8px}
-p,li{max-width:70ch}
-p{margin:0 0 10px}
-ul,ol{margin:0 0 12px;padding-left:22px}
-li{margin:3px 0}
-.ex{font:400 20px/2.1 "PT Serif",serif;margin:6px 0 12px;padding:4px 0 4px 14px;border-left:3px solid var(--line)}
-.ex small{display:block;font:400 14px/1.4 "Golos Text",sans-serif;color:var(--mute)}
-.q{color:var(--mute);font-style:italic}
-.rule{background:var(--note);border-radius:10px;padding:10px 14px;margin:10px 0 14px}
-.rule b{color:var(--ink)}
-.warn{color:var(--red);font-weight:600}
-mark{background:var(--hl);color:inherit;border-radius:3px}
-table{border-collapse:collapse;width:100%;margin:6px 0 14px;font-size:15px}
-th,td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;text-align:left;vertical-align:top}
-th{font-weight:600;color:var(--mute);font-size:14px}
-/* подчёркивания — те же, что в тренажёре */
-.u{position:relative;display:inline-block;line-height:1.3;padding:0 2px}
-.u::after,.mark::after{content:"";position:absolute;left:1px;right:1px;bottom:-7px;height:7px;pointer-events:none}
-.r-p::after{border-top:2px solid var(--pen)}
-.r-s::after{border-top:2px solid var(--pen);border-bottom:2px solid var(--pen)}
-.r-o::after{background:var(--pen);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M0 3.5Q3 0 6 3.5T12 3.5' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3C/svg%3E") repeat-x 0 0/12px 7px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M0 3.5Q3 0 6 3.5T12 3.5' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3C/svg%3E") repeat-x 0 0/12px 7px}
-.r-d::after{height:2px;bottom:-5px;background:repeating-linear-gradient(90deg,var(--pen) 0 8px,transparent 8px 12px)}
-.r-b::after{height:2px;bottom:-5px;background:repeating-linear-gradient(90deg,var(--pen) 0 9px,transparent 9px 13px,var(--pen) 13px 15px,transparent 15px 19px)}
-.lines td:nth-child(2){width:150px;white-space:nowrap}
-.mark{display:block;width:72px;height:2px;position:relative;margin:2px 0 14px}
-.empty{color:var(--mute);padding:20px 0}
-.foot{color:var(--mute);font-size:13px;margin-top:22px}
-@media(max-width:600px){.ex{font-size:18px}table,tbody,tr,td{display:block}th{display:none}tr{padding:8px 0;border-bottom:1px solid var(--line)}td{border:0;padding:2px 0}td:first-child{font-weight:600}.lines td:nth-child(2){width:auto}.toc{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.toc a{white-space:nowrap}}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>Справочник</h1>
-      <p class="sub">Правила синтаксического разбора по школьной программе.</p>
-    </div>
-    <a class="back" href="./">← К тренажёру</a>
-  </header>
+            :root {
+                color-scheme: light dark;
+                --bg: light-dark(#eef1f6, #12151b);
+                --paper: light-dark(#fff, #1b1f27);
+                --line: light-dark(#dbe3f1, #283041);
+                --ink: light-dark(#141821, #e7eaf1);
+                --mute: light-dark(#5b6476, #9aa3b5);
+                --pen: light-dark(#1f45b5, #8fb0ff);
+                --red: light-dark(#d0271d, #ff6f62);
+                --ok: light-dark(#17803d, #5fd48a);
+                --margin: light-dark(#f2b5b0, #5a2d2b);
+                --note: light-dark(#fff6d6, #2e2a1a);
+                --hl: light-dark(#fff1a8, #5a4d10);
+            }
+            :root[data-theme="light"] {
+                color-scheme: light;
+            }
+            :root[data-theme="dark"] {
+                color-scheme: dark;
+            }
+            * {
+                box-sizing: border-box;
+                min-width: 0;
+            }
+            html {
+                scroll-padding-top: 20px;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--ink);
+                font:
+                    16px/1.55 "Golos Text",
+                    system-ui,
+                    sans-serif;
+                overflow-x: clip;
+            }
+            .wrap {
+                max-width: 980px;
+                margin: 0 auto;
+                padding: clamp(20px, 4vw, 48px) max(4vw, 14px);
+            }
+            a {
+                color: var(--pen);
+            }
+            header {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 14px 24px;
+                align-items: end;
+                justify-content: space-between;
+                margin-bottom: 16px;
+            }
+            h1 {
+                font:
+                    700 clamp(28px, 4.4vw, 42px)/1.05 "PT Serif",
+                    serif;
+                margin: 0;
+                text-wrap: balance;
+            }
+            .sub {
+                color: var(--mute);
+                margin: 6px 0 0;
+            }
+            .back {
+                display: inline-flex;
+                align-items: center;
+                min-height: 44px;
+                padding: 0 16px;
+                border-radius: 12px;
+                border: 1.5px solid var(--pen);
+                color: var(--pen);
+                text-decoration: none;
+                font-weight: 600;
+            }
+            .search {
+                display: flex;
+                gap: 10px;
+                margin: 0 0 14px;
+            }
+            .search input {
+                flex: 1;
+                min-height: 48px;
+                padding: 0 16px;
+                font:
+                    400 17px "Golos Text",
+                    sans-serif;
+                border: 1.5px solid var(--line);
+                border-radius: 12px;
+                background: var(--paper);
+                color: var(--ink);
+            }
+            .search input:focus-visible,
+            .back:focus-visible,
+            .toc a:focus-visible {
+                outline: 3px solid var(--pen);
+                outline-offset: 2px;
+            }
+            .found {
+                color: var(--mute);
+                font-size: 14px;
+                margin: -6px 0 14px;
+                min-height: 1em;
+            }
+            .toc {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin: 0 0 18px;
+                padding: 0;
+                list-style: none;
+            }
+            .toc a {
+                display: inline-block;
+                padding: 6px 12px;
+                border-radius: 999px;
+                background: var(--paper);
+                border: 1px solid var(--line);
+                text-decoration: none;
+                font-size: 14px;
+                color: var(--ink);
+            }
+            .toc a:hover {
+                border-color: var(--pen);
+            }
+            /* Лист всегда белый, как в тренажёре */
+            .sheet {
+                color-scheme: light;
+                color: var(--ink);
+                position: relative;
+                background: var(--paper);
+                border-radius: 18px;
+                box-shadow:
+                    0 1px 0 var(--line),
+                    0 18px 40px -24px #0004,
+                    0 0 0 1px light-dark(transparent, #ffffff14);
+                padding: clamp(22px, 4vw, 44px) clamp(18px, 4vw, 48px) clamp(22px, 3vw, 34px)
+                    clamp(42px, 7vw, 84px);
+                overflow: hidden;
+            }
+            .sheet::before {
+                content: "";
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: clamp(26px, 5vw, 60px);
+                width: 2px;
+                background: var(--margin);
+            }
+            section {
+                padding: 6px 0 26px;
+                border-bottom: 1px solid var(--line);
+                margin-bottom: 22px;
+            }
+            section:last-of-type {
+                border-bottom: 0;
+                margin-bottom: 0;
+            }
+            section[hidden] {
+                display: none;
+            }
+            h2 {
+                font:
+                    700 clamp(24px, 3vw, 30px)/1.15 "PT Serif",
+                    serif;
+                margin: 8px 0 12px;
+            }
+            h3 {
+                font:
+                    700 19px/1.3 "PT Serif",
+                    serif;
+                margin: 20px 0 8px;
+            }
+            p,
+            li {
+                max-width: 70ch;
+            }
+            p {
+                margin: 0 0 10px;
+            }
+            ul,
+            ol {
+                margin: 0 0 12px;
+                padding-left: 22px;
+            }
+            li {
+                margin: 3px 0;
+            }
+            .ex {
+                font:
+                    400 20px/2.1 "PT Serif",
+                    serif;
+                margin: 6px 0 12px;
+                padding: 4px 0 4px 14px;
+                border-left: 3px solid var(--line);
+            }
+            .ex small {
+                display: block;
+                font:
+                    400 14px/1.4 "Golos Text",
+                    sans-serif;
+                color: var(--mute);
+            }
+            .q {
+                color: var(--mute);
+                font-style: italic;
+            }
+            .rule {
+                background: var(--note);
+                border-radius: 10px;
+                padding: 10px 14px;
+                margin: 10px 0 14px;
+            }
+            .rule b {
+                color: var(--ink);
+            }
+            .warn {
+                color: var(--red);
+                font-weight: 600;
+            }
+            mark {
+                background: var(--hl);
+                color: inherit;
+                border-radius: 3px;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+                margin: 6px 0 14px;
+                font-size: 15px;
+            }
+            th,
+            td {
+                border-bottom: 1px solid var(--line);
+                padding: 8px 10px 8px 0;
+                text-align: left;
+                vertical-align: top;
+            }
+            th {
+                font-weight: 600;
+                color: var(--mute);
+                font-size: 14px;
+            }
+            /* подчёркивания — те же, что в тренажёре */
+            .u {
+                position: relative;
+                display: inline-block;
+                line-height: 1.3;
+                padding: 0 2px;
+            }
+            .u::after,
+            .mark::after {
+                content: "";
+                position: absolute;
+                left: 1px;
+                right: 1px;
+                bottom: -7px;
+                height: 7px;
+                pointer-events: none;
+            }
+            .r-p::after {
+                border-top: 2px solid var(--pen);
+            }
+            .r-s::after {
+                border-top: 2px solid var(--pen);
+                border-bottom: 2px solid var(--pen);
+            }
+            .r-o::after {
+                background: var(--pen);
+                -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M0 3.5Q3 0 6 3.5T12 3.5' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3C/svg%3E")
+                    repeat-x 0 0/12px 7px;
+                mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M0 3.5Q3 0 6 3.5T12 3.5' fill='none' stroke='%23000' stroke-width='1.9'/%3E%3C/svg%3E")
+                    repeat-x 0 0/12px 7px;
+            }
+            .r-d::after {
+                height: 2px;
+                bottom: -5px;
+                background: repeating-linear-gradient(
+                    90deg,
+                    var(--pen) 0 8px,
+                    transparent 8px 12px
+                );
+            }
+            .r-b::after {
+                height: 2px;
+                bottom: -5px;
+                background: repeating-linear-gradient(
+                    90deg,
+                    var(--pen) 0 9px,
+                    transparent 9px 13px,
+                    var(--pen) 13px 15px,
+                    transparent 15px 19px
+                );
+            }
+            .lines td:nth-child(2) {
+                width: 150px;
+                white-space: nowrap;
+            }
+            .mark {
+                display: block;
+                width: 72px;
+                height: 2px;
+                position: relative;
+                margin: 2px 0 14px;
+            }
+            .empty {
+                color: var(--mute);
+                padding: 20px 0;
+            }
+            .foot {
+                color: var(--mute);
+                font-size: 13px;
+                margin-top: 22px;
+            }
+            @media (max-width: 600px) {
+                .ex {
+                    font-size: 18px;
+                }
+                table,
+                tbody,
+                tr,
+                td {
+                    display: block;
+                }
+                th {
+                    display: none;
+                }
+                tr {
+                    padding: 8px 0;
+                    border-bottom: 1px solid var(--line);
+                }
+                td {
+                    border: 0;
+                    padding: 2px 0;
+                }
+                td:first-child {
+                    font-weight: 600;
+                }
+                .lines td:nth-child(2) {
+                    width: auto;
+                }
+                .toc {
+                    flex-wrap: nowrap;
+                    overflow-x: auto;
+                    padding-bottom: 6px;
+                }
+                .toc a {
+                    white-space: nowrap;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <header>
+                <div>
+                    <h1>Справочник</h1>
+                    <p class="sub">Правила синтаксического разбора по школьной программе.</p>
+                </div>
+                <a class="back" href="./">← К тренажёру</a>
+            </header>
 
-  <div class="search">
-    <input id="q" type="search" placeholder="Найти правило: например, «союзное слово» или «обстоятельство цели»" aria-label="Поиск по справочнику" autocomplete="off">
-  </div>
-  <p class="found" id="found" aria-live="polite"></p>
+            <div class="search">
+                <input
+                    id="q"
+                    type="search"
+                    placeholder="Найти правило: например, «союзное слово» или «обстоятельство цели»"
+                    aria-label="Поиск по справочнику"
+                    autocomplete="off"
+                />
+            </div>
+            <p class="found" id="found" aria-live="polite"></p>
 
-  <ul class="toc" id="toc">
-    <li><a href="#poryadok">Порядок разбора</a></li>
-    <li><a href="#linii">Как подчёркивать</a></li>
-    <li><a href="#podlezhashchee">Подлежащее</a></li>
-    <li><a href="#skazuemoe">Сказуемое</a></li>
-    <li><a href="#opredelenie">Определение</a></li>
-    <li><a href="#dopolnenie">Дополнение</a></li>
-    <li><a href="#obstoyatelstvo">Обстоятельство</a></li>
-    <li><a href="#ne-chleny">Не члены предложения</a></li>
-    <li><a href="#trudnye">Трудные случаи</a></li>
-    <li><a href="#odnosostavnye">Односоставные</a></li>
-    <li><a href="#oslozhnennye">Осложнённые</a></li>
-    <li><a href="#slozhnye">Сложные</a></li>
-    <li><a href="#harakteristika">Характеристика</a></li>
-    <li><a href="#vidy">Сокращения и разряды</a></li>
-    <li><a href="#chasti-rechi">Части речи</a></li>
-  </ul>
+            <ul class="toc" id="toc">
+                <li><a href="#poryadok">Порядок разбора</a></li>
+                <li><a href="#linii">Как подчёркивать</a></li>
+                <li><a href="#podlezhashchee">Подлежащее</a></li>
+                <li><a href="#skazuemoe">Сказуемое</a></li>
+                <li><a href="#opredelenie">Определение</a></li>
+                <li><a href="#dopolnenie">Дополнение</a></li>
+                <li><a href="#obstoyatelstvo">Обстоятельство</a></li>
+                <li><a href="#ne-chleny">Не члены предложения</a></li>
+                <li><a href="#trudnye">Трудные случаи</a></li>
+                <li><a href="#odnosostavnye">Односоставные</a></li>
+                <li><a href="#oslozhnennye">Осложнённые</a></li>
+                <li><a href="#slozhnye">Сложные</a></li>
+                <li><a href="#harakteristika">Характеристика</a></li>
+                <li><a href="#vidy">Сокращения и разряды</a></li>
+                <li><a href="#chasti-rechi">Части речи</a></li>
+            </ul>
 
-  <main class="sheet" id="sheet">
+            <main class="sheet" id="sheet">
+                <section id="poryadok">
+                    <h2>Порядок синтаксического разбора</h2>
+                    <ol>
+                        <li>
+                            <b>Найди грамматическую основу.</b> Удобнее начинать со сказуемого: что
+                            делается? что сделано? каково? Потом спроси от него: кто? что? — это
+                            подлежащее.
+                        </li>
+                        <li>
+                            <b>Проверь, сколько основ.</b> Одна — предложение простое, две и больше
+                            — сложное. Сложное разбирай по частям.
+                        </li>
+                        <li>
+                            <b>Найди второстепенные члены.</b> Задавай вопросы от главных членов к
+                            зависимым словам, а от них — дальше.
+                        </li>
+                        <li><b>Подпиши части речи</b> над словами, если этого требует задание.</li>
+                        <li>
+                            <b>Дай характеристику предложения</b> (см. раздел «Характеристика»).
+                        </li>
+                    </ol>
+                    <div class="rule">
+                        <b>Главное правило:</b> член предложения определяется по <b>вопросу</b>, а
+                        не по части речи и не по месту в предложении. Одно и то же слово может быть
+                        разным членом: <span class="q">стоял (где?) у дороги</span> —
+                        обстоятельство, <span class="q">думал (о чём?) о дороге</span> — дополнение.
+                    </div>
+                </section>
 
-    <section id="poryadok">
-      <h2>Порядок синтаксического разбора</h2>
-      <ol>
-        <li><b>Найди грамматическую основу.</b> Удобнее начинать со сказуемого: что делается? что сделано? каково? Потом спроси от него: кто? что? — это подлежащее.</li>
-        <li><b>Проверь, сколько основ.</b> Одна — предложение простое, две и больше — сложное. Сложное разбирай по частям.</li>
-        <li><b>Найди второстепенные члены.</b> Задавай вопросы от главных членов к зависимым словам, а от них — дальше.</li>
-        <li><b>Подпиши части речи</b> над словами, если этого требует задание.</li>
-        <li><b>Дай характеристику предложения</b> (см. раздел «Характеристика»).</li>
-      </ol>
-      <div class="rule"><b>Главное правило:</b> член предложения определяется по <b>вопросу</b>, а не по части речи и не по месту в предложении. Одно и то же слово может быть разным членом: <span class="q">стоял (где?) у дороги</span> — обстоятельство, <span class="q">думал (о чём?) о дороге</span> — дополнение.</div>
-    </section>
+                <section id="linii">
+                    <h2>Как подчёркивать</h2>
+                    <table class="lines">
+                        <tr>
+                            <th>Член предложения</th>
+                            <th>Линия</th>
+                            <th>Вопросы</th>
+                        </tr>
+                        <tr>
+                            <td>Подлежащее</td>
+                            <td><span class="mark r-p"></span> одна черта</td>
+                            <td>кто? что?</td>
+                        </tr>
+                        <tr>
+                            <td>Сказуемое</td>
+                            <td><span class="mark r-s"></span> две черты</td>
+                            <td>что делает? что сделал? каков? кто он такой?</td>
+                        </tr>
+                        <tr>
+                            <td>Определение</td>
+                            <td><span class="mark r-o"></span> волнистая</td>
+                            <td>какой? чей? который?</td>
+                        </tr>
+                        <tr>
+                            <td>Дополнение</td>
+                            <td><span class="mark r-d"></span> пунктир</td>
+                            <td>
+                                вопросы косвенных падежей: кого? чего? кому? чему? кем? чем? о ком?
+                                о чём?
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Обстоятельство</td>
+                            <td><span class="mark r-b"></span> точка с тире</td>
+                            <td>где? куда? откуда? когда? как? почему? зачем? насколько?</td>
+                        </tr>
+                    </table>
+                    <ul>
+                        <li>
+                            <b>Предлог</b> подчёркивается вместе со словом, к которому относится:
+                            <span class="u r-b">у дороги</span>.
+                        </li>
+                        <li>
+                            <b>Частица «не»</b> при глаголе подчёркивается вместе со сказуемым:
+                            <span class="u r-s">не пришёл</span>.
+                        </li>
+                        <li>
+                            <b>Союзы, обращения, вводные слова, междометия</b> не подчёркиваются.
+                        </li>
+                        <li>
+                            <b>Оборот</b> (причастный, деепричастный) подчёркивается целиком, как
+                            один член предложения.
+                        </li>
+                    </ul>
+                    <p class="ex">
+                        <span class="u r-o">Старый</span> <span class="u r-p">дуб</span>
+                        <span class="u r-s">стоял</span> <span class="u r-b">у дороги</span>.<small
+                            >стоял (где?) у дороги — обстоятельство места; дуб (какой?) старый —
+                            определение</small
+                        >
+                    </p>
+                </section>
 
-    <section id="linii">
-      <h2>Как подчёркивать</h2>
-      <table class="lines">
-        <tr><th>Член предложения</th><th>Линия</th><th>Вопросы</th></tr>
-        <tr><td>Подлежащее</td><td><span class="mark r-p"></span> одна черта</td><td>кто? что?</td></tr>
-        <tr><td>Сказуемое</td><td><span class="mark r-s"></span> две черты</td><td>что делает? что сделал? каков? кто он такой?</td></tr>
-        <tr><td>Определение</td><td><span class="mark r-o"></span> волнистая</td><td>какой? чей? который?</td></tr>
-        <tr><td>Дополнение</td><td><span class="mark r-d"></span> пунктир</td><td>вопросы косвенных падежей: кого? чего? кому? чему? кем? чем? о ком? о чём?</td></tr>
-        <tr><td>Обстоятельство</td><td><span class="mark r-b"></span> точка с тире</td><td>где? куда? откуда? когда? как? почему? зачем? насколько?</td></tr>
-      </table>
-      <ul>
-        <li><b>Предлог</b> подчёркивается вместе со словом, к которому относится: <span class="u r-b">у дороги</span>.</li>
-        <li><b>Частица «не»</b> при глаголе подчёркивается вместе со сказуемым: <span class="u r-s">не пришёл</span>.</li>
-        <li><b>Союзы, обращения, вводные слова, междометия</b> не подчёркиваются.</li>
-        <li><b>Оборот</b> (причастный, деепричастный) подчёркивается целиком, как один член предложения.</li>
-      </ul>
-      <p class="ex"><span class="u r-o">Старый</span> <span class="u r-p">дуб</span> <span class="u r-s">стоял</span> <span class="u r-b">у дороги</span>.<small>стоял (где?) у дороги — обстоятельство места; дуб (какой?) старый — определение</small></p>
-    </section>
+                <section id="podlezhashchee">
+                    <h2>Подлежащее</h2>
+                    <p>
+                        Главный член предложения: обозначает предмет, о котором говорится. Отвечает
+                        на вопросы именительного падежа <span class="q">кто? что?</span>
+                    </p>
+                    <h3>Чем выражается</h3>
+                    <ul>
+                        <li>
+                            существительным в именительном падеже:
+                            <span class="u r-p">Мальчик</span> читает;
+                        </li>
+                        <li>местоимением: <span class="u r-p">Мы</span> пошли в лес;</li>
+                        <li>числительным: <span class="u r-p">Трое</span> вошли в класс;</li>
+                        <li>
+                            неопределённой формой глагола:
+                            <span class="u r-p">Читать</span> интересно;
+                        </li>
+                        <li>
+                            неделимым сочетанием (подчёркивается целиком):
+                            <span class="u r-p">Два брата</span> пошли в школу;
+                            <span class="u r-p">Мы с другом</span> гуляли;
+                            <span class="u r-p">Кто-то из ребят</span> позвонил;
+                        </li>
+                        <li>
+                            любым словом в значении существительного:
+                            <span class="u r-p">Взрослые</span> ушли.
+                        </li>
+                    </ul>
+                    <div class="rule">
+                        <b>Подлежащее не всегда стоит первым.</b>
+                        <span class="q">Вечером на небе появились первые</span>
+                        <span class="u r-p">звёзды</span>. Ищи его по падежу и согласованию со
+                        сказуемым, а не по порядку слов.
+                    </div>
+                </section>
 
-    <section id="podlezhashchee">
-      <h2>Подлежащее</h2>
-      <p>Главный член предложения: обозначает предмет, о котором говорится. Отвечает на вопросы именительного падежа <span class="q">кто? что?</span></p>
-      <h3>Чем выражается</h3>
-      <ul>
-        <li>существительным в именительном падеже: <span class="u r-p">Мальчик</span> читает;</li>
-        <li>местоимением: <span class="u r-p">Мы</span> пошли в лес;</li>
-        <li>числительным: <span class="u r-p">Трое</span> вошли в класс;</li>
-        <li>неопределённой формой глагола: <span class="u r-p">Читать</span> интересно;</li>
-        <li>неделимым сочетанием (подчёркивается целиком): <span class="u r-p">Два брата</span> пошли в школу; <span class="u r-p">Мы с другом</span> гуляли; <span class="u r-p">Кто-то из ребят</span> позвонил;</li>
-        <li>любым словом в значении существительного: <span class="u r-p">Взрослые</span> ушли.</li>
-      </ul>
-      <div class="rule"><b>Подлежащее не всегда стоит первым.</b> <span class="q">Вечером на небе появились первые</span> <span class="u r-p">звёзды</span>. Ищи его по падежу и согласованию со сказуемым, а не по порядку слов.</div>
-    </section>
+                <section id="skazuemoe">
+                    <h2>Сказуемое</h2>
+                    <p>
+                        Главный член предложения: обозначает, что делает предмет, какой он или кто
+                        он такой. Согласуется с подлежащим.
+                    </p>
+                    <h3>Простое глагольное</h3>
+                    <p>Один глагол в любом наклонении и времени.</p>
+                    <p class="ex">
+                        Мальчик <span class="u r-s">читает</span>. Брат
+                        <span class="u r-s">будет читать</span>.<small
+                            >«будет читать» — тоже простое: это одна форма будущего времени</small
+                        >
+                    </p>
+                    <h3>Составное глагольное</h3>
+                    <p>
+                        Вспомогательная часть (без неё нет полного смысла) + неопределённая форма
+                        глагола. Вспомогательная часть:
+                        <b
+                            >начал, стал, продолжал, кончил, хочу, могу, умею, люблю, собираюсь,
+                            пытаюсь</b
+                        >
+                        или краткое прилагательное: <b>рад, готов, должен, обязан</b>.
+                    </p>
+                    <p class="ex">
+                        Брат <span class="u r-s">начал читать</span> книгу. Я
+                        <span class="u r-s">рад</span> тебя <span class="u r-s">видеть</span>.
+                    </p>
+                    <h3>Составное именное</h3>
+                    <p>
+                        Глагол-связка (<b>быть, стать, являться, казаться, оказаться</b>) + именная
+                        часть: существительное, прилагательное, причастие, числительное. В настоящем
+                        времени связка часто пропущена (нулевая связка).
+                    </p>
+                    <p class="ex">
+                        Река <span class="u r-s">была спокойной</span>. Он
+                        <span class="u r-s">стал врачом</span>. Книга
+                        <span class="u r-s">интересная</span>. Москва —
+                        <span class="u r-s">столица</span> России.<small
+                            >в «Москва — столица» на месте пропущенной связки ставится тире</small
+                        >
+                    </p>
+                    <div class="rule">
+                        <b>Инфинитив после глаголов движения — не часть сказуемого.</b>
+                        <span class="q">Мы</span> <span class="u r-s">поехали</span>
+                        <span class="q">(зачем?)</span> <span class="u r-b">чинить</span>. Глаголы
+                        <b>пошёл, поехал, пришёл, побежал</b> имеют полный смысл и без инфинитива, а
+                        инфинитив обозначает цель — это обстоятельство цели. В некоторых пособиях
+                        такие сочетания всё же считают сказуемым: уточни у своего учителя.
+                    </div>
+                </section>
 
-    <section id="skazuemoe">
-      <h2>Сказуемое</h2>
-      <p>Главный член предложения: обозначает, что делает предмет, какой он или кто он такой. Согласуется с подлежащим.</p>
-      <h3>Простое глагольное</h3>
-      <p>Один глагол в любом наклонении и времени.</p>
-      <p class="ex">Мальчик <span class="u r-s">читает</span>. Брат <span class="u r-s">будет читать</span>.<small>«будет читать» — тоже простое: это одна форма будущего времени</small></p>
-      <h3>Составное глагольное</h3>
-      <p>Вспомогательная часть (без неё нет полного смысла) + неопределённая форма глагола. Вспомогательная часть: <b>начал, стал, продолжал, кончил, хочу, могу, умею, люблю, собираюсь, пытаюсь</b> или краткое прилагательное: <b>рад, готов, должен, обязан</b>.</p>
-      <p class="ex">Брат <span class="u r-s">начал читать</span> книгу. Я <span class="u r-s">рад</span> тебя <span class="u r-s">видеть</span>.</p>
-      <h3>Составное именное</h3>
-      <p>Глагол-связка (<b>быть, стать, являться, казаться, оказаться</b>) + именная часть: существительное, прилагательное, причастие, числительное. В настоящем времени связка часто пропущена (нулевая связка).</p>
-      <p class="ex">Река <span class="u r-s">была спокойной</span>. Он <span class="u r-s">стал врачом</span>. Книга <span class="u r-s">интересная</span>. Москва — <span class="u r-s">столица</span> России.<small>в «Москва — столица» на месте пропущенной связки ставится тире</small></p>
-      <div class="rule"><b>Инфинитив после глаголов движения — не часть сказуемого.</b> <span class="q">Мы</span> <span class="u r-s">поехали</span> <span class="q">(зачем?)</span> <span class="u r-b">чинить</span>. Глаголы <b>пошёл, поехал, пришёл, побежал</b> имеют полный смысл и без инфинитива, а инфинитив обозначает цель — это обстоятельство цели. В некоторых пособиях такие сочетания всё же считают сказуемым: уточни у своего учителя.</div>
-    </section>
+                <section id="opredelenie">
+                    <h2>Определение</h2>
+                    <p>
+                        Второстепенный член: обозначает признак предмета. Отвечает на вопросы
+                        <span class="q">какой? чей? который?</span> и относится к существительному.
+                    </p>
+                    <h3>Согласованное</h3>
+                    <p>
+                        Согласуется с существительным в роде, числе и падеже: прилагательное,
+                        причастие, местоимение (мой, этот, каждый), порядковое числительное.
+                    </p>
+                    <p class="ex">
+                        <span class="u r-o">Яркое</span> солнце осветило
+                        <span class="u r-o">зелёные</span> холмы.
+                    </p>
+                    <h3>Несогласованное</h3>
+                    <p>
+                        Не согласуется: существительное в косвенном падеже, сочетание с предлогом.
+                    </p>
+                    <p class="ex">
+                        книга <span class="q">(чья?)</span> <span class="u r-o">брата</span>, платье
+                        <span class="q">(какое?)</span> <span class="u r-o">в горошек</span
+                        ><small
+                            >если подходит и вопрос падежа, учителя часто принимают оба ответа:
+                            рассказ (какой? / о чём?) о войне</small
+                        >
+                    </p>
+                    <h3>Приложение</h3>
+                    <p>
+                        Определение, выраженное существительным: даёт предмету другое название.
+                        Подчёркивается волнистой линией.
+                    </p>
+                    <p class="ex">
+                        город-<span class="u r-o">герой</span>, река
+                        <span class="u r-o">Волга</span>
+                    </p>
+                    <h3>Причастный оборот</h3>
+                    <p>
+                        Причастие с зависимыми словами — <b>одно</b> определение, подчёркивается
+                        целиком. Если стоит после определяемого слова, выделяется запятыми.
+                    </p>
+                    <p class="ex">
+                        <span class="u r-p">Мальчик</span>,
+                        <span class="u r-o">читающий книгу</span>,
+                        <span class="u r-s">улыбался</span>.
+                    </p>
+                </section>
 
-    <section id="opredelenie">
-      <h2>Определение</h2>
-      <p>Второстепенный член: обозначает признак предмета. Отвечает на вопросы <span class="q">какой? чей? который?</span> и относится к существительному.</p>
-      <h3>Согласованное</h3>
-      <p>Согласуется с существительным в роде, числе и падеже: прилагательное, причастие, местоимение (мой, этот, каждый), порядковое числительное.</p>
-      <p class="ex"><span class="u r-o">Яркое</span> солнце осветило <span class="u r-o">зелёные</span> холмы.</p>
-      <h3>Несогласованное</h3>
-      <p>Не согласуется: существительное в косвенном падеже, сочетание с предлогом.</p>
-      <p class="ex">книга <span class="q">(чья?)</span> <span class="u r-o">брата</span>, платье <span class="q">(какое?)</span> <span class="u r-o">в горошек</span><small>если подходит и вопрос падежа, учителя часто принимают оба ответа: рассказ (какой? / о чём?) о войне</small></p>
-      <h3>Приложение</h3>
-      <p>Определение, выраженное существительным: даёт предмету другое название. Подчёркивается волнистой линией.</p>
-      <p class="ex">город-<span class="u r-o">герой</span>, река <span class="u r-o">Волга</span></p>
-      <h3>Причастный оборот</h3>
-      <p>Причастие с зависимыми словами — <b>одно</b> определение, подчёркивается целиком. Если стоит после определяемого слова, выделяется запятыми.</p>
-      <p class="ex"><span class="u r-p">Мальчик</span>, <span class="u r-o">читающий книгу</span>, <span class="u r-s">улыбался</span>.</p>
-    </section>
+                <section id="dopolnenie">
+                    <h2>Дополнение</h2>
+                    <p>
+                        Второстепенный член: обозначает предмет, на который направлено действие.
+                        Отвечает на вопросы <b>косвенных падежей</b>:
+                        <span class="q"
+                            >кого? чего? кому? чему? кого? что? кем? чем? о ком? о чём?</span
+                        >
+                    </p>
+                    <ul>
+                        <li>
+                            <b>Прямое</b> — винительный падеж без предлога: читает
+                            <span class="u r-d">книгу</span>; родительный при отрицании: не видел
+                            <span class="u r-d">книги</span>.
+                        </li>
+                        <li>
+                            <b>Косвенное</b> — все остальные: подарила
+                            <span class="u r-d">внуку</span>, думал
+                            <span class="u r-d">о море</span>.
+                        </li>
+                        <li>
+                            Дополнением бывает и неопределённая форма глагола: попросил
+                            <span class="q">(о чём?)</span> <span class="u r-d">прийти</span>.
+                        </li>
+                    </ul>
+                    <div class="rule">
+                        <b>Ловушка винительного падежа.</b> У неодушевлённых существительных
+                        винительный падеж совпадает с именительным:
+                        <span class="q">Ноутбук сломал сын.</span> Здесь «сын» — подлежащее (в
+                        винительном было бы «сына»), а <span class="u r-d">ноутбук</span> —
+                        дополнение: сломал (что?) ноутбук. Решает падеж, а не порядок слов.
+                    </div>
+                </section>
 
-    <section id="dopolnenie">
-      <h2>Дополнение</h2>
-      <p>Второстепенный член: обозначает предмет, на который направлено действие. Отвечает на вопросы <b>косвенных падежей</b>: <span class="q">кого? чего? кому? чему? кого? что? кем? чем? о ком? о чём?</span></p>
-      <ul>
-        <li><b>Прямое</b> — винительный падеж без предлога: читает <span class="u r-d">книгу</span>; родительный при отрицании: не видел <span class="u r-d">книги</span>.</li>
-        <li><b>Косвенное</b> — все остальные: подарила <span class="u r-d">внуку</span>, думал <span class="u r-d">о море</span>.</li>
-        <li>Дополнением бывает и неопределённая форма глагола: попросил <span class="q">(о чём?)</span> <span class="u r-d">прийти</span>.</li>
-      </ul>
-      <div class="rule"><b>Ловушка винительного падежа.</b> У неодушевлённых существительных винительный падеж совпадает с именительным: <span class="q">Ноутбук сломал сын.</span> Здесь «сын» — подлежащее (в винительном было бы «сына»), а <span class="u r-d">ноутбук</span> — дополнение: сломал (что?) ноутбук. Решает падеж, а не порядок слов.</div>
-    </section>
+                <section id="obstoyatelstvo">
+                    <h2>Обстоятельство</h2>
+                    <p>
+                        Второстепенный член: обозначает, где, когда, как, почему, зачем совершается
+                        действие. Чаще всего относится к сказуемому.
+                    </p>
+                    <table>
+                        <tr>
+                            <th>Вид</th>
+                            <th>Вопросы</th>
+                            <th>Пример</th>
+                        </tr>
+                        <tr>
+                            <td>места</td>
+                            <td>где? куда? откуда?</td>
+                            <td>стоял <span class="u r-b">у дороги</span></td>
+                        </tr>
+                        <tr>
+                            <td>времени</td>
+                            <td>когда? как долго? с каких пор?</td>
+                            <td><span class="u r-b">Утром</span> мы пошли</td>
+                        </tr>
+                        <tr>
+                            <td>образа действия</td>
+                            <td>как? каким образом?</td>
+                            <td>шумел <span class="u r-b">громко</span></td>
+                        </tr>
+                        <tr>
+                            <td>меры и степени</td>
+                            <td>насколько? в какой степени? сколько раз?</td>
+                            <td><span class="u r-b">очень</span> весело</td>
+                        </tr>
+                        <tr>
+                            <td>причины</td>
+                            <td>почему? отчего?</td>
+                            <td>опоздал <span class="u r-b">из-за дождя</span></td>
+                        </tr>
+                        <tr>
+                            <td>цели</td>
+                            <td>зачем? с какой целью?</td>
+                            <td>поехали <span class="u r-b">чинить</span></td>
+                        </tr>
+                        <tr>
+                            <td>условия</td>
+                            <td>при каком условии?</td>
+                            <td><span class="u r-b">при желании</span> успеем</td>
+                        </tr>
+                        <tr>
+                            <td>уступки</td>
+                            <td>несмотря на что?</td>
+                            <td><span class="u r-b">несмотря на дождь</span>, пошли гулять</td>
+                        </tr>
+                    </table>
+                    <p>
+                        Выражается наречием, существительным с предлогом, деепричастием,
+                        неопределённой формой глагола (цель).
+                    </p>
+                    <h3>Деепричастный оборот</h3>
+                    <p>
+                        Деепричастие с зависимыми словами — <b>одно</b> обстоятельство,
+                        подчёркивается целиком и всегда выделяется запятыми.
+                    </p>
+                    <p class="ex">
+                        <span class="u r-p">Сын</span>, <span class="u r-b">увидев ноутбук</span>,
+                        <span class="u r-s">обрадовался</span>.
+                    </p>
+                </section>
 
-    <section id="obstoyatelstvo">
-      <h2>Обстоятельство</h2>
-      <p>Второстепенный член: обозначает, где, когда, как, почему, зачем совершается действие. Чаще всего относится к сказуемому.</p>
-      <table>
-        <tr><th>Вид</th><th>Вопросы</th><th>Пример</th></tr>
-        <tr><td>места</td><td>где? куда? откуда?</td><td>стоял <span class="u r-b">у дороги</span></td></tr>
-        <tr><td>времени</td><td>когда? как долго? с каких пор?</td><td><span class="u r-b">Утром</span> мы пошли</td></tr>
-        <tr><td>образа действия</td><td>как? каким образом?</td><td>шумел <span class="u r-b">громко</span></td></tr>
-        <tr><td>меры и степени</td><td>насколько? в какой степени? сколько раз?</td><td><span class="u r-b">очень</span> весело</td></tr>
-        <tr><td>причины</td><td>почему? отчего?</td><td>опоздал <span class="u r-b">из-за дождя</span></td></tr>
-        <tr><td>цели</td><td>зачем? с какой целью?</td><td>поехали <span class="u r-b">чинить</span></td></tr>
-        <tr><td>условия</td><td>при каком условии?</td><td><span class="u r-b">при желании</span> успеем</td></tr>
-        <tr><td>уступки</td><td>несмотря на что?</td><td><span class="u r-b">несмотря на дождь</span>, пошли гулять</td></tr>
-      </table>
-      <p>Выражается наречием, существительным с предлогом, деепричастием, неопределённой формой глагола (цель).</p>
-      <h3>Деепричастный оборот</h3>
-      <p>Деепричастие с зависимыми словами — <b>одно</b> обстоятельство, подчёркивается целиком и всегда выделяется запятыми.</p>
-      <p class="ex"><span class="u r-p">Сын</span>, <span class="u r-b">увидев ноутбук</span>, <span class="u r-s">обрадовался</span>.</p>
-    </section>
+                <section id="ne-chleny">
+                    <h2>Что не является членом предложения</h2>
+                    <h3>Союзы</h3>
+                    <p>
+                        <b>и, а, но, или, да, однако, что, чтобы, потому что, если, когда</b> —
+                        служебные слова, соединяют однородные члены или части сложного предложения.
+                        Не подчёркиваются.
+                    </p>
+                    <h3>Частицы и предлоги</h3>
+                    <p>
+                        Отдельно не подчёркиваются. Предлог — вместе со своим словом, частица «не»
+                        при глаголе — вместе со сказуемым.
+                    </p>
+                    <h3>Обращение</h3>
+                    <p>
+                        Называет того, к кому обращаются. Выделяется запятыми, не подчёркивается
+                        (иногда над ним пишут «обр.»). Может стоять в начале, в середине или в конце
+                        предложения.
+                    </p>
+                    <p class="ex">
+                        Пап, <span class="u r-p">сын</span> <span class="u r-s">сломал</span>
+                        <span class="u r-d">ноутбук</span>! <span class="u r-s">Иди</span>
+                        <span class="u r-b">сюда</span>, мама!
+                    </p>
+                    <div class="rule">
+                        <b>Обращение или подлежащее?</b> Подлежащее связано со сказуемым, а
+                        обращение — нет. Сравни: <span class="q">Мама, иди сюда!</span> (обращение:
+                        «иди» — повелительное наклонение) и
+                        <span class="q">Мама пришла.</span> (подлежащее).
+                    </div>
+                    <h3>Вводные слова</h3>
+                    <p>
+                        Выражают отношение говорящего: уверенность (<b>конечно, безусловно</b>),
+                        сомнение (<b>наверное, кажется, может быть</b>), чувства (<b
+                            >к счастью, к сожалению</b
+                        >), порядок мыслей (<b>во-первых, итак, значит</b>), источник (<b
+                            >по-моему, говорят</b
+                        >), способ выражения (<b>короче, одним словом</b>). Выделяются запятыми, не
+                        подчёркиваются.
+                    </p>
+                    <p class="ex">
+                        <span class="u r-p">Сын</span>, конечно, <span class="u r-s">сломал</span>
+                        <span class="u r-d">ноутбук</span>.<small
+                            >проверка: вводное слово можно убрать, и смысл предложения не
+                            разрушится</small
+                        >
+                    </p>
+                    <h3>Междометия</h3>
+                    <p><b>ах, ой, эй, ура</b> — не члены предложения, выделяются запятыми.</p>
+                </section>
 
-    <section id="ne-chleny">
-      <h2>Что не является членом предложения</h2>
-      <h3>Союзы</h3>
-      <p><b>и, а, но, или, да, однако, что, чтобы, потому что, если, когда</b> — служебные слова, соединяют однородные члены или части сложного предложения. Не подчёркиваются.</p>
-      <h3>Частицы и предлоги</h3>
-      <p>Отдельно не подчёркиваются. Предлог — вместе со своим словом, частица «не» при глаголе — вместе со сказуемым.</p>
-      <h3>Обращение</h3>
-      <p>Называет того, к кому обращаются. Выделяется запятыми, не подчёркивается (иногда над ним пишут «обр.»). Может стоять в начале, в середине или в конце предложения.</p>
-      <p class="ex">Пап, <span class="u r-p">сын</span> <span class="u r-s">сломал</span> <span class="u r-d">ноутбук</span>! <span class="u r-s">Иди</span> <span class="u r-b">сюда</span>, мама!</p>
-      <div class="rule"><b>Обращение или подлежащее?</b> Подлежащее связано со сказуемым, а обращение — нет. Сравни: <span class="q">Мама, иди сюда!</span> (обращение: «иди» — повелительное наклонение) и <span class="q">Мама пришла.</span> (подлежащее).</div>
-      <h3>Вводные слова</h3>
-      <p>Выражают отношение говорящего: уверенность (<b>конечно, безусловно</b>), сомнение (<b>наверное, кажется, может быть</b>), чувства (<b>к счастью, к сожалению</b>), порядок мыслей (<b>во-первых, итак, значит</b>), источник (<b>по-моему, говорят</b>), способ выражения (<b>короче, одним словом</b>). Выделяются запятыми, не подчёркиваются.</p>
-      <p class="ex"><span class="u r-p">Сын</span>, конечно, <span class="u r-s">сломал</span> <span class="u r-d">ноутбук</span>.<small>проверка: вводное слово можно убрать, и смысл предложения не разрушится</small></p>
-      <h3>Междометия</h3>
-      <p><b>ах, ой, эй, ура</b> — не члены предложения, выделяются запятыми.</p>
-    </section>
+                <section id="trudnye">
+                    <h2>Трудные случаи</h2>
+                    <h3>Дополнение или обстоятельство при предлоге?</h3>
+                    <p>
+                        Задай вопрос от глагола. Вопрос падежа (о чём? на кого? с кем?) —
+                        дополнение, обстоятельственный вопрос (где? куда? когда?) — обстоятельство.
+                    </p>
+                    <p class="ex">
+                        жить <span class="q">(где?)</span> <span class="u r-b">у моря</span> —
+                        думать <span class="q">(о чём?)</span> <span class="u r-d">о море</span>;
+                        лаять <span class="q">(на кого?)</span> <span class="u r-d">на кота</span> —
+                        сидеть <span class="q">(где?)</span> <span class="u r-b">на диване</span>
+                    </p>
+                    <h3>Несогласованное определение или дополнение?</h3>
+                    <p>
+                        Если вопрос задаётся от существительного (какой? чей?) — определение, если
+                        от глагола (кого? чего?) — дополнение.
+                    </p>
+                    <p class="ex">
+                        книга <span class="q">(чья?)</span> <span class="u r-o">брата</span> — ждал
+                        <span class="q">(кого?)</span> <span class="u r-d">брата</span>
+                    </p>
+                    <h3>Союз или союзное слово?</h3>
+                    <p>
+                        Союзное слово (<b>который, кто, что, где, куда, когда, почему</b>) — член
+                        придаточного предложения, к нему можно задать вопрос. Союз — нет. Проверка:
+                        «что» можно заменить словом «который» или поставить на него логическое
+                        ударение — это союзное слово.
+                    </p>
+                    <p class="ex">
+                        Я знаю, что <span class="u r-p">он</span> <span class="u r-s">прав</span>. Я
+                        знаю, <span class="u r-d">что</span> <span class="u r-p">он</span>
+                        <span class="u r-s">принёс</span>.<small
+                            >в первом «что» — союз, во втором — союзное слово: принёс (что?)
+                            что</small
+                        >
+                    </p>
+                    <h3>«Будет читать» и «начал читать»</h3>
+                    <p>
+                        «Будет читать» — простое глагольное сказуемое (форма будущего времени),
+                        «начал читать» — составное глагольное.
+                    </p>
+                    <h3>Наречие «поэтому»</h3>
+                    <p>
+                        Связывает части сложного предложения, но, в отличие от союза, остаётся
+                        членом предложения — обстоятельством.
+                    </p>
+                    <p class="ex">
+                        [<span class="u r-p">Сын</span> <span class="u r-s">сломал</span>
+                        <span class="u r-d">ноутбук</span>], [<span class="u r-b">поэтому</span>
+                        <span class="u r-p">мы</span> <span class="u r-s">поехали</span>
+                        <span class="u r-d">его</span> <span class="u r-b">чинить</span>].
+                    </p>
+                </section>
 
-    <section id="trudnye">
-      <h2>Трудные случаи</h2>
-      <h3>Дополнение или обстоятельство при предлоге?</h3>
-      <p>Задай вопрос от глагола. Вопрос падежа (о чём? на кого? с кем?) — дополнение, обстоятельственный вопрос (где? куда? когда?) — обстоятельство.</p>
-      <p class="ex">жить <span class="q">(где?)</span> <span class="u r-b">у моря</span> — думать <span class="q">(о чём?)</span> <span class="u r-d">о море</span>; лаять <span class="q">(на кого?)</span> <span class="u r-d">на кота</span> — сидеть <span class="q">(где?)</span> <span class="u r-b">на диване</span></p>
-      <h3>Несогласованное определение или дополнение?</h3>
-      <p>Если вопрос задаётся от существительного (какой? чей?) — определение, если от глагола (кого? чего?) — дополнение.</p>
-      <p class="ex">книга <span class="q">(чья?)</span> <span class="u r-o">брата</span> — ждал <span class="q">(кого?)</span> <span class="u r-d">брата</span></p>
-      <h3>Союз или союзное слово?</h3>
-      <p>Союзное слово (<b>который, кто, что, где, куда, когда, почему</b>) — член придаточного предложения, к нему можно задать вопрос. Союз — нет. Проверка: «что» можно заменить словом «который» или поставить на него логическое ударение — это союзное слово.</p>
-      <p class="ex">Я знаю, что <span class="u r-p">он</span> <span class="u r-s">прав</span>. Я знаю, <span class="u r-d">что</span> <span class="u r-p">он</span> <span class="u r-s">принёс</span>.<small>в первом «что» — союз, во втором — союзное слово: принёс (что?) что</small></p>
-      <h3>«Будет читать» и «начал читать»</h3>
-      <p>«Будет читать» — простое глагольное сказуемое (форма будущего времени), «начал читать» — составное глагольное.</p>
-      <h3>Наречие «поэтому»</h3>
-      <p>Связывает части сложного предложения, но, в отличие от союза, остаётся членом предложения — обстоятельством.</p>
-      <p class="ex">[<span class="u r-p">Сын</span> <span class="u r-s">сломал</span> <span class="u r-d">ноутбук</span>], [<span class="u r-b">поэтому</span> <span class="u r-p">мы</span> <span class="u r-s">поехали</span> <span class="u r-d">его</span> <span class="u r-b">чинить</span>].</p>
-    </section>
+                <section id="odnosostavnye">
+                    <h2>Односоставные предложения</h2>
+                    <p>
+                        В основе один главный член, и второго не нужно: смысл понятен и без него.
+                        Это не ошибка и не неполное предложение.
+                    </p>
+                    <table>
+                        <tr>
+                            <th>Вид</th>
+                            <th>Главный член</th>
+                            <th>Пример</th>
+                        </tr>
+                        <tr>
+                            <td>определённо-личное</td>
+                            <td>сказуемое: глагол 1-го или 2-го лица, повелительное наклонение</td>
+                            <td>
+                                <span class="u r-s">Иду</span> домой.
+                                <span class="u r-s">Решай</span> задачу!
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>неопределённо-личное</td>
+                            <td>
+                                сказуемое: глагол 3-го лица мн. ч. или прошедшего времени мн. ч.
+                            </td>
+                            <td>В дверь <span class="u r-s">постучали</span>.</td>
+                        </tr>
+                        <tr>
+                            <td>обобщённо-личное</td>
+                            <td>сказуемое: действие относится к любому</td>
+                            <td>
+                                Что <span class="u r-s">посеешь</span>, то и
+                                <span class="u r-s">пожнёшь</span>.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>безличное</td>
+                            <td>сказуемое: действие или состояние без деятеля</td>
+                            <td>
+                                <span class="u r-s">Смеркается</span>. Мне
+                                <span class="u r-s">холодно</span>.
+                                <span class="u r-s">Будет</span> немного
+                                <span class="u r-s">больно</span>.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>назывное</td>
+                            <td>подлежащее: существительное в именительном падеже</td>
+                            <td>
+                                <span class="u r-p">Ночь</span>. <span class="u r-p">Улица</span>.
+                            </td>
+                        </tr>
+                    </table>
+                </section>
 
-    <section id="odnosostavnye">
-      <h2>Односоставные предложения</h2>
-      <p>В основе один главный член, и второго не нужно: смысл понятен и без него. Это не ошибка и не неполное предложение.</p>
-      <table>
-        <tr><th>Вид</th><th>Главный член</th><th>Пример</th></tr>
-        <tr><td>определённо-личное</td><td>сказуемое: глагол 1-го или 2-го лица, повелительное наклонение</td><td><span class="u r-s">Иду</span> домой. <span class="u r-s">Решай</span> задачу!</td></tr>
-        <tr><td>неопределённо-личное</td><td>сказуемое: глагол 3-го лица мн. ч. или прошедшего времени мн. ч.</td><td>В дверь <span class="u r-s">постучали</span>.</td></tr>
-        <tr><td>обобщённо-личное</td><td>сказуемое: действие относится к любому</td><td>Что <span class="u r-s">посеешь</span>, то и <span class="u r-s">пожнёшь</span>.</td></tr>
-        <tr><td>безличное</td><td>сказуемое: действие или состояние без деятеля</td><td><span class="u r-s">Смеркается</span>. Мне <span class="u r-s">холодно</span>. <span class="u r-s">Будет</span> немного <span class="u r-s">больно</span>.</td></tr>
-        <tr><td>назывное</td><td>подлежащее: существительное в именительном падеже</td><td><span class="u r-p">Ночь</span>. <span class="u r-p">Улица</span>.</td></tr>
-      </table>
-    </section>
+                <section id="oslozhnennye">
+                    <h2>Простое осложнённое предложение</h2>
+                    <p>
+                        Основа одна, но в предложении есть то, что его «утяжеляет». Запятые в таком
+                        предложении ещё не значат, что оно сложное.
+                    </p>
+                    <ul>
+                        <li>
+                            <b>Однородные члены</b> — отвечают на один вопрос и относятся к одному
+                            слову. Подчёркивается каждый, союз между ними — нет:
+                            <span class="u r-p">Мама</span>, <span class="u r-p">папа</span> и
+                            <span class="u r-p">сын</span> <span class="u r-s">пришли</span>.
+                            <span class="u r-p">Он</span> <span class="u r-s">пришёл</span>,
+                            <span class="u r-s">увидел</span>, <span class="u r-s">победил</span>.
+                        </li>
+                        <li>
+                            <b>Обособленные определения</b> — причастный оборот после определяемого
+                            слова.
+                        </li>
+                        <li>
+                            <b>Обособленные обстоятельства</b> — деепричастный оборот, одиночное
+                            деепричастие.
+                        </li>
+                        <li>
+                            <b>Уточняющие члены</b> — поясняют предыдущее слово:
+                            <span class="q">Внизу, у реки, горел костёр.</span>
+                        </li>
+                        <li>
+                            <b>Обращения и вводные слова</b> — не члены предложения, но тоже
+                            осложняют его.
+                        </li>
+                    </ul>
+                </section>
 
-    <section id="oslozhnennye">
-      <h2>Простое осложнённое предложение</h2>
-      <p>Основа одна, но в предложении есть то, что его «утяжеляет». Запятые в таком предложении ещё не значат, что оно сложное.</p>
-      <ul>
-        <li><b>Однородные члены</b> — отвечают на один вопрос и относятся к одному слову. Подчёркивается каждый, союз между ними — нет: <span class="u r-p">Мама</span>, <span class="u r-p">папа</span> и <span class="u r-p">сын</span> <span class="u r-s">пришли</span>. <span class="u r-p">Он</span> <span class="u r-s">пришёл</span>, <span class="u r-s">увидел</span>, <span class="u r-s">победил</span>.</li>
-        <li><b>Обособленные определения</b> — причастный оборот после определяемого слова.</li>
-        <li><b>Обособленные обстоятельства</b> — деепричастный оборот, одиночное деепричастие.</li>
-        <li><b>Уточняющие члены</b> — поясняют предыдущее слово: <span class="q">Внизу, у реки, горел костёр.</span></li>
-        <li><b>Обращения и вводные слова</b> — не члены предложения, но тоже осложняют его.</li>
-      </ul>
-    </section>
+                <section id="slozhnye">
+                    <h2>Сложные предложения</h2>
+                    <p>
+                        Две и больше грамматических основ. Каждую часть разбирают как простое
+                        предложение. На схеме главные и независимые части обозначают квадратными
+                        скобками [ ], придаточные — круглыми ( ).
+                    </p>
+                    <h3>Сложносочинённое (ССП)</h3>
+                    <p>
+                        Части равноправны и соединены сочинительными союзами:
+                        <b>и, а, но, да, или, либо, однако, зато</b>. Союз стоит между частями и не
+                        подчёркивается.
+                    </p>
+                    <p class="ex">
+                        [<span class="u r-p">Мама</span> <span class="u r-s">пела</span>], и [<span
+                            class="u r-p"
+                            >папа</span
+                        >
+                        <span class="u r-s">танцевал</span>].<small>схема: [ ], и [ ].</small>
+                    </p>
+                    <h3>Сложноподчинённое (СПП)</h3>
+                    <p>
+                        Одна часть главная, другая — придаточная, она зависит от главной и отвечает
+                        на вопрос от неё. Придаточная присоединяется подчинительным союзом (<b
+                            >что, чтобы, потому что, так как, если, когда, хотя</b
+                        >) — он не член предложения — или союзным словом (<b
+                            >который, кто, что, где, куда, когда, почему</b
+                        >) — оно член придаточного.
+                    </p>
+                    <p class="ex">
+                        [<span class="u r-p">Я</span> <span class="u r-s">знаю</span>], (что
+                        <span class="u r-p">он</span> <span class="u r-s">прав</span>).<small
+                            >схема: [ ], (что …).</small
+                        >
+                    </p>
+                    <p class="ex">
+                        [<span class="u r-p">Дом</span>, (<span class="u r-d">который</span>
+                        <span class="u r-s">построил</span> <span class="u r-p">Джек</span>),
+                        <span class="u r-s">стоит</span> <span class="u r-b">на холме</span>].<small
+                            >придаточное может стоять внутри главной части; «который» — дополнение:
+                            построил (что?) который</small
+                        >
+                    </p>
+                    <h3>Основные виды придаточных</h3>
+                    <table>
+                        <tr>
+                            <th>Вид</th>
+                            <th>Вопрос</th>
+                            <th>Средства связи</th>
+                        </tr>
+                        <tr>
+                            <td>определительное</td>
+                            <td>какой?</td>
+                            <td>который, чей, где, куда, когда</td>
+                        </tr>
+                        <tr>
+                            <td>изъяснительное</td>
+                            <td>вопросы падежей</td>
+                            <td>что, чтобы, как, ли, кто, где</td>
+                        </tr>
+                        <tr>
+                            <td>времени</td>
+                            <td>когда?</td>
+                            <td>когда, пока, как только</td>
+                        </tr>
+                        <tr>
+                            <td>места</td>
+                            <td>где? куда?</td>
+                            <td>где, куда, откуда</td>
+                        </tr>
+                        <tr>
+                            <td>причины</td>
+                            <td>почему?</td>
+                            <td>потому что, так как, ибо</td>
+                        </tr>
+                        <tr>
+                            <td>цели</td>
+                            <td>зачем?</td>
+                            <td>чтобы, для того чтобы</td>
+                        </tr>
+                        <tr>
+                            <td>условия</td>
+                            <td>при каком условии?</td>
+                            <td>если, раз, когда</td>
+                        </tr>
+                        <tr>
+                            <td>уступки</td>
+                            <td>несмотря на что?</td>
+                            <td>хотя, несмотря на то что</td>
+                        </tr>
+                        <tr>
+                            <td>следствия</td>
+                            <td>что из этого следует?</td>
+                            <td>так что</td>
+                        </tr>
+                        <tr>
+                            <td>сравнения</td>
+                            <td>как? подобно чему?</td>
+                            <td>как, будто, словно</td>
+                        </tr>
+                    </table>
+                    <h3>Бессоюзное (БСП)</h3>
+                    <p>
+                        Части соединены без союзов, только интонацией. Знак между частями зависит от
+                        смысла:
+                    </p>
+                    <ul>
+                        <li>
+                            <b>запятая или точка с запятой</b> — перечисление:
+                            <span class="q">Стемнело, зажглись фонари.</span>
+                        </li>
+                        <li>
+                            <b>двоеточие</b> — вторая часть объясняет первую, указывает причину или
+                            дополняет: <span class="q">Я не пошёл гулять: шёл дождь.</span>
+                        </li>
+                        <li>
+                            <b>тире</b> — противопоставление, быстрая смена событий, следствие,
+                            условие: <span class="q">Лес рубят — щепки летят.</span>
+                        </li>
+                    </ul>
+                    <h3>С разными видами связи</h3>
+                    <p>
+                        Три и больше частей, связанных по-разному: сочинением, подчинением и без
+                        союзов.
+                    </p>
+                </section>
 
-    <section id="slozhnye">
-      <h2>Сложные предложения</h2>
-      <p>Две и больше грамматических основ. Каждую часть разбирают как простое предложение. На схеме главные и независимые части обозначают квадратными скобками [ ], придаточные — круглыми ( ).</p>
-      <h3>Сложносочинённое (ССП)</h3>
-      <p>Части равноправны и соединены сочинительными союзами: <b>и, а, но, да, или, либо, однако, зато</b>. Союз стоит между частями и не подчёркивается.</p>
-      <p class="ex">[<span class="u r-p">Мама</span> <span class="u r-s">пела</span>], и [<span class="u r-p">папа</span> <span class="u r-s">танцевал</span>].<small>схема: [ ], и [ ].</small></p>
-      <h3>Сложноподчинённое (СПП)</h3>
-      <p>Одна часть главная, другая — придаточная, она зависит от главной и отвечает на вопрос от неё. Придаточная присоединяется подчинительным союзом (<b>что, чтобы, потому что, так как, если, когда, хотя</b>) — он не член предложения — или союзным словом (<b>который, кто, что, где, куда, когда, почему</b>) — оно член придаточного.</p>
-      <p class="ex">[<span class="u r-p">Я</span> <span class="u r-s">знаю</span>], (что <span class="u r-p">он</span> <span class="u r-s">прав</span>).<small>схема: [ ], (что …).</small></p>
-      <p class="ex">[<span class="u r-p">Дом</span>, (<span class="u r-d">который</span> <span class="u r-s">построил</span> <span class="u r-p">Джек</span>), <span class="u r-s">стоит</span> <span class="u r-b">на холме</span>].<small>придаточное может стоять внутри главной части; «который» — дополнение: построил (что?) который</small></p>
-      <h3>Основные виды придаточных</h3>
-      <table>
-        <tr><th>Вид</th><th>Вопрос</th><th>Средства связи</th></tr>
-        <tr><td>определительное</td><td>какой?</td><td>который, чей, где, куда, когда</td></tr>
-        <tr><td>изъяснительное</td><td>вопросы падежей</td><td>что, чтобы, как, ли, кто, где</td></tr>
-        <tr><td>времени</td><td>когда?</td><td>когда, пока, как только</td></tr>
-        <tr><td>места</td><td>где? куда?</td><td>где, куда, откуда</td></tr>
-        <tr><td>причины</td><td>почему?</td><td>потому что, так как, ибо</td></tr>
-        <tr><td>цели</td><td>зачем?</td><td>чтобы, для того чтобы</td></tr>
-        <tr><td>условия</td><td>при каком условии?</td><td>если, раз, когда</td></tr>
-        <tr><td>уступки</td><td>несмотря на что?</td><td>хотя, несмотря на то что</td></tr>
-        <tr><td>следствия</td><td>что из этого следует?</td><td>так что</td></tr>
-        <tr><td>сравнения</td><td>как? подобно чему?</td><td>как, будто, словно</td></tr>
-      </table>
-      <h3>Бессоюзное (БСП)</h3>
-      <p>Части соединены без союзов, только интонацией. Знак между частями зависит от смысла:</p>
-      <ul>
-        <li><b>запятая или точка с запятой</b> — перечисление: <span class="q">Стемнело, зажглись фонари.</span></li>
-        <li><b>двоеточие</b> — вторая часть объясняет первую, указывает причину или дополняет: <span class="q">Я не пошёл гулять: шёл дождь.</span></li>
-        <li><b>тире</b> — противопоставление, быстрая смена событий, следствие, условие: <span class="q">Лес рубят — щепки летят.</span></li>
-      </ul>
-      <h3>С разными видами связи</h3>
-      <p>Три и больше частей, связанных по-разному: сочинением, подчинением и без союзов.</p>
-    </section>
+                <section id="harakteristika">
+                    <h2>Характеристика предложения</h2>
+                    <table>
+                        <tr>
+                            <th>Признак</th>
+                            <th>Варианты</th>
+                        </tr>
+                        <tr>
+                            <td>по цели высказывания</td>
+                            <td>повествовательное, вопросительное, побудительное</td>
+                        </tr>
+                        <tr>
+                            <td>по интонации</td>
+                            <td>восклицательное, невосклицательное</td>
+                        </tr>
+                        <tr>
+                            <td>по числу основ</td>
+                            <td>простое, сложное</td>
+                        </tr>
+                        <tr>
+                            <td>по главным членам (для простого)</td>
+                            <td>двусоставное, односоставное (какое именно)</td>
+                        </tr>
+                        <tr>
+                            <td>по второстепенным членам</td>
+                            <td>распространённое, нераспространённое</td>
+                        </tr>
+                        <tr>
+                            <td>по полноте</td>
+                            <td>полное, неполное (пропущен член, понятный из контекста)</td>
+                        </tr>
+                        <tr>
+                            <td>по осложнению</td>
+                            <td>осложнённое (чем) или неосложнённое</td>
+                        </tr>
+                    </table>
+                    <p class="ex">
+                        <span class="u r-o">Яркое</span> <span class="u r-p">солнце</span>
+                        <span class="u r-s">осветило</span> <span class="u r-o">зелёные</span>
+                        <span class="u r-d">холмы</span>.<small
+                            >повествовательное, невосклицательное, простое, двусоставное,
+                            распространённое, полное, неосложнённое</small
+                        >
+                    </p>
+                </section>
 
-    <section id="harakteristika">
-      <h2>Характеристика предложения</h2>
-      <table>
-        <tr><th>Признак</th><th>Варианты</th></tr>
-        <tr><td>по цели высказывания</td><td>повествовательное, вопросительное, побудительное</td></tr>
-        <tr><td>по интонации</td><td>восклицательное, невосклицательное</td></tr>
-        <tr><td>по числу основ</td><td>простое, сложное</td></tr>
-        <tr><td>по главным членам (для простого)</td><td>двусоставное, односоставное (какое именно)</td></tr>
-        <tr><td>по второстепенным членам</td><td>распространённое, нераспространённое</td></tr>
-        <tr><td>по полноте</td><td>полное, неполное (пропущен член, понятный из контекста)</td></tr>
-        <tr><td>по осложнению</td><td>осложнённое (чем) или неосложнённое</td></tr>
-      </table>
-      <p class="ex"><span class="u r-o">Яркое</span> <span class="u r-p">солнце</span> <span class="u r-s">осветило</span> <span class="u r-o">зелёные</span> <span class="u r-d">холмы</span>.<small>повествовательное, невосклицательное, простое, двусоставное, распространённое, полное, неосложнённое</small></p>
-    </section>
+                <section id="vidy">
+                    <h2>Подробный разбор: сокращения и разряды</h2>
+                    <p>
+                        В подробном разборе над членами предложения подписывают их вид, как в
+                        тетради.
+                    </p>
+                    <h3>Вид сказуемого</h3>
+                    <table>
+                        <tr>
+                            <th>Сокращение</th>
+                            <th>Что это</th>
+                            <th>Пример</th>
+                        </tr>
+                        <tr>
+                            <td>ПГС</td>
+                            <td>простое глагольное: один глагол в любой форме</td>
+                            <td>
+                                <span class="u r-s">читает</span>,
+                                <span class="u r-s">будет читать</span>,
+                                <span class="u r-s">читай</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>СГС</td>
+                            <td>
+                                составное глагольное: вспомогательный глагол (начал, хочу, могу) или
+                                слово «рад, должен, нужно, можно» + инфинитив
+                            </td>
+                            <td>
+                                <span class="u r-s">начал читать</span>,
+                                <span class="u r-s">нужно учиться</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>СИС</td>
+                            <td>
+                                составное именное: связка (быть, стать, являться — может быть
+                                пропущена) + именная часть; сюда же «холодно», «больно» в безличных
+                                предложениях
+                            </td>
+                            <td>
+                                <span class="u r-s">была спокойной</span>,
+                                <span class="u r-s">интересная</span>, мне
+                                <span class="u r-s">холодно</span>
+                            </td>
+                        </tr>
+                    </table>
+                    <h3>Вид определения</h3>
+                    <ul>
+                        <li>
+                            <b>согл.</b> — согласованное: согласуется в роде, числе и падеже (<span
+                                class="u r-o"
+                                >яркое</span
+                            >
+                            солнце);
+                        </li>
+                        <li>
+                            <b>несогл.</b> — несогласованное: существительное в косвенном падеже или
+                            с предлогом (книга <span class="u r-o">брата</span>);
+                        </li>
+                        <li>
+                            <b>прилож.</b> — приложение: определение-существительное (река
+                            <span class="u r-o">Волга</span>).
+                        </li>
+                    </ul>
+                    <h3>Разряды прилагательных</h3>
+                    <table>
+                        <tr>
+                            <th>Разряд</th>
+                            <th>Значение</th>
+                            <th>Как проверить</th>
+                            <th>Примеры</th>
+                        </tr>
+                        <tr>
+                            <td>качественное (кач.)</td>
+                            <td>
+                                признак, который бывает больше или меньше: размер, цвет, вкус,
+                                характер
+                            </td>
+                            <td>
+                                можно сказать «очень …», образовать сравнительную степень (добрее),
+                                краткую форму (добр)
+                            </td>
+                            <td>старый, красивый, добрый, тихий</td>
+                        </tr>
+                        <tr>
+                            <td>относительное (отн.)</td>
+                            <td>признак через отношение к предмету, материалу, месту, времени</td>
+                            <td>
+                                заменяется сочетанием: деревянный — из дерева, летний — летом,
+                                лесной — в лесу; «очень» не подходит
+                            </td>
+                            <td>деревянный, летний, школьный, морской</td>
+                        </tr>
+                        <tr>
+                            <td>притяжательное (притяж.)</td>
+                            <td>принадлежность человеку или животному</td>
+                            <td>отвечает на вопрос чей?; суффиксы -ин-, -ов-/-ев-, -ий-</td>
+                            <td>мамин, отцов, лисий, птичий</td>
+                        </tr>
+                    </table>
+                    <div class="rule">
+                        <b>Разряд может меняться в переносном значении.</b> «Каменный дом» —
+                        относительное (из камня), «каменное лицо» — качественное (очень
+                        неподвижное). Решает значение в конкретном предложении.
+                    </div>
+                    <h3>Вид дополнения</h3>
+                    <ul>
+                        <li>
+                            <b>прям.</b> — прямое: винительный падеж без предлога (читает
+                            <span class="u r-d">книгу</span>) или родительный при отрицании (не
+                            читал <span class="u r-d">книги</span>);
+                        </li>
+                        <li>
+                            <b>косв.</b> — косвенное: все остальные (подарил
+                            <span class="u r-d">брату</span>, думал
+                            <span class="u r-d">о море</span>).
+                        </li>
+                    </ul>
+                    <h3>Виды обстоятельств</h3>
+                    <p>
+                        Сокращения: места, врем. (времени), обр. д. (образа действия), меры (меры и
+                        степени), прич. (причины), цели, усл. (условия), уступ. (уступки). Вопросы —
+                        в разделе <a href="#obstoyatelstvo">«Обстоятельство»</a>.
+                    </p>
+                    <h3>Неподчёркнутые слова</h3>
+                    <p>
+                        Над ними подписывают, что это: <b>союз</b>, <b>предл.</b> (предлог),
+                        <b>част.</b> (частица), <b>обр.</b> (обращение), <b>вводн.</b> (вводное
+                        слово), <b>межд.</b> (междометие). Обязательно подписывать союзы, обращения,
+                        вводные слова и междометия; предлоги и частицы — по желанию.
+                    </p>
+                </section>
 
-    <section id="vidy">
-      <h2>Подробный разбор: сокращения и разряды</h2>
-      <p>В подробном разборе над членами предложения подписывают их вид, как в тетради.</p>
-      <h3>Вид сказуемого</h3>
-      <table>
-        <tr><th>Сокращение</th><th>Что это</th><th>Пример</th></tr>
-        <tr><td>ПГС</td><td>простое глагольное: один глагол в любой форме</td><td><span class="u r-s">читает</span>, <span class="u r-s">будет читать</span>, <span class="u r-s">читай</span></td></tr>
-        <tr><td>СГС</td><td>составное глагольное: вспомогательный глагол (начал, хочу, могу) или слово «рад, должен, нужно, можно» + инфинитив</td><td><span class="u r-s">начал читать</span>, <span class="u r-s">нужно учиться</span></td></tr>
-        <tr><td>СИС</td><td>составное именное: связка (быть, стать, являться — может быть пропущена) + именная часть; сюда же «холодно», «больно» в безличных предложениях</td><td><span class="u r-s">была спокойной</span>, <span class="u r-s">интересная</span>, мне <span class="u r-s">холодно</span></td></tr>
-      </table>
-      <h3>Вид определения</h3>
-      <ul>
-        <li><b>согл.</b> — согласованное: согласуется в роде, числе и падеже (<span class="u r-o">яркое</span> солнце);</li>
-        <li><b>несогл.</b> — несогласованное: существительное в косвенном падеже или с предлогом (книга <span class="u r-o">брата</span>);</li>
-        <li><b>прилож.</b> — приложение: определение-существительное (река <span class="u r-o">Волга</span>).</li>
-      </ul>
-      <h3>Разряды прилагательных</h3>
-      <table>
-        <tr><th>Разряд</th><th>Значение</th><th>Как проверить</th><th>Примеры</th></tr>
-        <tr><td>качественное (кач.)</td><td>признак, который бывает больше или меньше: размер, цвет, вкус, характер</td><td>можно сказать «очень …», образовать сравнительную степень (добрее), краткую форму (добр)</td><td>старый, красивый, добрый, тихий</td></tr>
-        <tr><td>относительное (отн.)</td><td>признак через отношение к предмету, материалу, месту, времени</td><td>заменяется сочетанием: деревянный — из дерева, летний — летом, лесной — в лесу; «очень» не подходит</td><td>деревянный, летний, школьный, морской</td></tr>
-        <tr><td>притяжательное (притяж.)</td><td>принадлежность человеку или животному</td><td>отвечает на вопрос чей?; суффиксы -ин-, -ов-/-ев-, -ий-</td><td>мамин, отцов, лисий, птичий</td></tr>
-      </table>
-      <div class="rule"><b>Разряд может меняться в переносном значении.</b> «Каменный дом» — относительное (из камня), «каменное лицо» — качественное (очень неподвижное). Решает значение в конкретном предложении.</div>
-      <h3>Вид дополнения</h3>
-      <ul>
-        <li><b>прям.</b> — прямое: винительный падеж без предлога (читает <span class="u r-d">книгу</span>) или родительный при отрицании (не читал <span class="u r-d">книги</span>);</li>
-        <li><b>косв.</b> — косвенное: все остальные (подарил <span class="u r-d">брату</span>, думал <span class="u r-d">о море</span>).</li>
-      </ul>
-      <h3>Виды обстоятельств</h3>
-      <p>Сокращения: места, врем. (времени), обр. д. (образа действия), меры (меры и степени), прич. (причины), цели, усл. (условия), уступ. (уступки). Вопросы — в разделе <a href="#obstoyatelstvo">«Обстоятельство»</a>.</p>
-      <h3>Неподчёркнутые слова</h3>
-      <p>Над ними подписывают, что это: <b>союз</b>, <b>предл.</b> (предлог), <b>част.</b> (частица), <b>обр.</b> (обращение), <b>вводн.</b> (вводное слово), <b>межд.</b> (междометие). Обязательно подписывать союзы, обращения, вводные слова и междометия; предлоги и частицы — по желанию.</p>
-    </section>
+                <section id="chasti-rechi">
+                    <h2>Части речи</h2>
+                    <p>
+                        В полном разборе над каждым словом подписывают часть речи. Её определяют по
+                        вопросу и значению самого слова — в отличие от члена предложения, который
+                        зависит от роли слова в предложении.
+                    </p>
+                    <table>
+                        <tr>
+                            <th>Сокращение</th>
+                            <th>Часть речи</th>
+                            <th>Вопросы и признаки</th>
+                            <th>Примеры</th>
+                        </tr>
+                        <tr>
+                            <td>сущ.</td>
+                            <td>существительное</td>
+                            <td>кто? что? — предмет</td>
+                            <td>дуб, мама, радость</td>
+                        </tr>
+                        <tr>
+                            <td>прил.</td>
+                            <td>прилагательное</td>
+                            <td>какой? чей? — признак предмета</td>
+                            <td>старый, мамин, лесной</td>
+                        </tr>
+                        <tr>
+                            <td>числ.</td>
+                            <td>числительное</td>
+                            <td>сколько? который по счёту?</td>
+                            <td>три, пятый</td>
+                        </tr>
+                        <tr>
+                            <td>мест.</td>
+                            <td>местоимение</td>
+                            <td>указывает на предмет или признак, не называя их</td>
+                            <td>я, мы, мой, этот, который</td>
+                        </tr>
+                        <tr>
+                            <td>глаг.</td>
+                            <td>глагол</td>
+                            <td>что делать? что сделать? — действие</td>
+                            <td>читает, начал, читать</td>
+                        </tr>
+                        <tr>
+                            <td>прич.</td>
+                            <td>причастие</td>
+                            <td>какой? — признак по действию</td>
+                            <td>читающий, сломанный</td>
+                        </tr>
+                        <tr>
+                            <td>деепр.</td>
+                            <td>деепричастие</td>
+                            <td>что делая? что сделав? — добавочное действие</td>
+                            <td>читая, увидев</td>
+                        </tr>
+                        <tr>
+                            <td>нареч.</td>
+                            <td>наречие</td>
+                            <td>как? где? когда? — признак действия, не изменяется</td>
+                            <td>громко, утром, здесь</td>
+                        </tr>
+                        <tr>
+                            <td>сост.</td>
+                            <td>слово категории состояния</td>
+                            <td>состояние, сказуемое в безличном предложении</td>
+                            <td>мне <b>холодно</b>, <b>нужно</b> учиться</td>
+                        </tr>
+                        <tr>
+                            <td>предл.</td>
+                            <td>предлог</td>
+                            <td>служебное: связывает слова</td>
+                            <td>в, на, у, из-за</td>
+                        </tr>
+                        <tr>
+                            <td>союз</td>
+                            <td>союз</td>
+                            <td>служебное: соединяет однородные члены и части предложения</td>
+                            <td>и, но, что, потому что</td>
+                        </tr>
+                        <tr>
+                            <td>част.</td>
+                            <td>частица</td>
+                            <td>служебное: оттенок значения</td>
+                            <td>не, ли, даже, только</td>
+                        </tr>
+                        <tr>
+                            <td>межд.</td>
+                            <td>междометие</td>
+                            <td>чувство или побуждение</td>
+                            <td>ах, ой, эй</td>
+                        </tr>
+                    </table>
+                    <div class="rule">
+                        <b>Часть речи и член предложения — разные вещи.</b> Прилагательное обычно
+                        определение, но может быть сказуемым: <span class="q">Книга</span>
+                        <span class="u r-s">интересная</span>. Существительное бывает и подлежащим,
+                        и дополнением, и обстоятельством.
+                    </div>
+                    <p>
+                        Слово категории состояния («холодно», «нужно», «можно») в некоторых
+                        учебниках считают наречием — если учитель так требует, программа это тоже
+                        принимает. У вводных слов часть речи обычно не подписывают.
+                    </p>
+                </section>
 
-    <section id="chasti-rechi">
-      <h2>Части речи</h2>
-      <p>В полном разборе над каждым словом подписывают часть речи. Её определяют по вопросу и значению самого слова — в отличие от члена предложения, который зависит от роли слова в предложении.</p>
-      <table>
-        <tr><th>Сокращение</th><th>Часть речи</th><th>Вопросы и признаки</th><th>Примеры</th></tr>
-        <tr><td>сущ.</td><td>существительное</td><td>кто? что? — предмет</td><td>дуб, мама, радость</td></tr>
-        <tr><td>прил.</td><td>прилагательное</td><td>какой? чей? — признак предмета</td><td>старый, мамин, лесной</td></tr>
-        <tr><td>числ.</td><td>числительное</td><td>сколько? который по счёту?</td><td>три, пятый</td></tr>
-        <tr><td>мест.</td><td>местоимение</td><td>указывает на предмет или признак, не называя их</td><td>я, мы, мой, этот, который</td></tr>
-        <tr><td>глаг.</td><td>глагол</td><td>что делать? что сделать? — действие</td><td>читает, начал, читать</td></tr>
-        <tr><td>прич.</td><td>причастие</td><td>какой? — признак по действию</td><td>читающий, сломанный</td></tr>
-        <tr><td>деепр.</td><td>деепричастие</td><td>что делая? что сделав? — добавочное действие</td><td>читая, увидев</td></tr>
-        <tr><td>нареч.</td><td>наречие</td><td>как? где? когда? — признак действия, не изменяется</td><td>громко, утром, здесь</td></tr>
-        <tr><td>сост.</td><td>слово категории состояния</td><td>состояние, сказуемое в безличном предложении</td><td>мне <b>холодно</b>, <b>нужно</b> учиться</td></tr>
-        <tr><td>предл.</td><td>предлог</td><td>служебное: связывает слова</td><td>в, на, у, из-за</td></tr>
-        <tr><td>союз</td><td>союз</td><td>служебное: соединяет однородные члены и части предложения</td><td>и, но, что, потому что</td></tr>
-        <tr><td>част.</td><td>частица</td><td>служебное: оттенок значения</td><td>не, ли, даже, только</td></tr>
-        <tr><td>межд.</td><td>междометие</td><td>чувство или побуждение</td><td>ах, ой, эй</td></tr>
-      </table>
-      <div class="rule"><b>Часть речи и член предложения — разные вещи.</b> Прилагательное обычно определение, но может быть сказуемым: <span class="q">Книга</span> <span class="u r-s">интересная</span>. Существительное бывает и подлежащим, и дополнением, и обстоятельством.</div>
-      <p>Слово категории состояния («холодно», «нужно», «можно») в некоторых учебниках считают наречием — если учитель так требует, программа это тоже принимает. У вводных слов часть речи обычно не подписывают.</p>
-    </section>
+                <p class="empty" id="none" hidden>
+                    Ничего не нашлось. Попробуй другое слово, например «вопрос», «союз» или
+                    «оборот».
+                </p>
+            </main>
+            <p class="foot">
+                Справочник составлен по школьной программе русского языка. Учебники иногда
+                расходятся в трудных случаях — если учитель требует иначе, следуй ему.
+            </p>
+        </div>
 
-    <p class="empty" id="none" hidden>Ничего не нашлось. Попробуй другое слово, например «вопрос», «союз» или «оборот».</p>
-  </main>
-  <p class="foot">Справочник составлен по школьной программе русского языка. Учебники иногда расходятся в трудных случаях — если учитель требует иначе, следуй ему.</p>
-</div>
-
-<script>
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
-{
-const q=document.getElementById("q"),found=document.getElementById("found"),none=document.getElementById("none");
-const secs=[...document.querySelectorAll("#sheet section")];
-// исходный HTML каждого раздела, чтобы снимать подсветку
-const orig=new Map(secs.map(s=>[s,s.innerHTML]));
-const norm=s=>s.toLowerCase().replace(/ё/g,"е");
-const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-function mark(el,re){
-  const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];
-  while(walk.nextNode())nodes.push(walk.currentNode);
-  nodes.forEach(n=>{const t=n.nodeValue,m=[...norm(t).matchAll(re)];if(!m.length)return;
-    const frag=document.createDocumentFragment();let last=0;
-    m.forEach(x=>{frag.append(t.slice(last,x.index));const mk=document.createElement("mark");mk.textContent=t.slice(x.index,x.index+x[0].length);frag.append(mk);last=x.index+x[0].length});
-    frag.append(t.slice(last));n.replaceWith(frag)});
-}
-function run(){
-  const v=norm(q.value.trim());let n=0;
-  secs.forEach(s=>{s.innerHTML=orig.get(s);
-    const hit=!v||norm(s.textContent).includes(v);s.hidden=!hit;if(hit&&v){n++;mark(s,new RegExp(escRe(v),"g"))}});
-  none.hidden=!v||n>0;
-  found.textContent=v?(n?`Найдено разделов: ${n}`:""):"";
-}
-q.addEventListener("input",run);
-}
-</script>
-</body>
+        <script>
+            if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+                navigator.serviceWorker.register("sw.js").catch(() => {});
+            {
+                const q = document.getElementById("q"),
+                    found = document.getElementById("found"),
+                    none = document.getElementById("none");
+                const secs = [...document.querySelectorAll("#sheet section")];
+                // исходный HTML каждого раздела, чтобы снимать подсветку
+                const orig = new Map(secs.map(s => [s, s.innerHTML]));
+                const norm = s => s.toLowerCase().replace(/ё/g, "е");
+                const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                function mark(el, re) {
+                    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT),
+                        nodes = [];
+                    while (walk.nextNode()) nodes.push(walk.currentNode);
+                    nodes.forEach(n => {
+                        const t = n.nodeValue,
+                            m = [...norm(t).matchAll(re)];
+                        if (!m.length) return;
+                        const frag = document.createDocumentFragment();
+                        let last = 0;
+                        m.forEach(x => {
+                            frag.append(t.slice(last, x.index));
+                            const mk = document.createElement("mark");
+                            mk.textContent = t.slice(x.index, x.index + x[0].length);
+                            frag.append(mk);
+                            last = x.index + x[0].length;
+                        });
+                        frag.append(t.slice(last));
+                        n.replaceWith(frag);
+                    });
+                }
+                function run() {
+                    const v = norm(q.value.trim());
+                    let n = 0;
+                    secs.forEach(s => {
+                        s.innerHTML = orig.get(s);
+                        const hit = !v || norm(s.textContent).includes(v);
+                        s.hidden = !hit;
+                        if (hit && v) {
+                            n++;
+                            mark(s, new RegExp(escRe(v), "g"));
+                        }
+                    });
+                    none.hidden = !v || n > 0;
+                    found.textContent = v ? (n ? `Найдено разделов: ${n}` : "") : "";
+                }
+                q.addEventListener("input", run);
+            }
+        </script>
+    </body>
 </html>
