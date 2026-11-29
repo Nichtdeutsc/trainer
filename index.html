@@ -266,11 +266,14 @@ $("charBox").addEventListener("click",ev=>{const p=ev.target.closest(".pill");if
 function check(reveal){
   if(!item)return;closeCard();
   const e=expected(),w=item.w,own=src==="own";
+  // альтернативные ответы, которые тоже засчитываются (там, где учебники расходятся)
+  const alt=w.map(()=>[]);if(mode!=="base")item.g.forEach(g=>{if(g[3])g[1].forEach(i=>{alt[i]=g[3]})});
+  const okAt=i=>(marks[i]||"n")===e[i]||alt[i].includes(marks[i]||"n");
   if(reveal)marks=e.map(r=>r==="n"?"":r);
   // предлог без подчёркивания при верно подчёркнутом слове — не ошибка, только подсказка
   const grpOf=i=>item.g.find(([,ix])=>ix.includes(i));
-  const softPrep=i=>!marks[i]&&e[i]!=="n"&&isPrep(w[i])&&(grpOf(i)||[0,[]])[1].some(k=>k!==i&&(marks[k]||"n")===e[k]);
-  const st=e.map((r,i)=>(marks[i]||"n")===r?(r==="n"?"":"good"):softPrep(i)?"soft":"bad");
+  const softPrep=i=>!marks[i]&&e[i]!=="n"&&isPrep(w[i])&&(grpOf(i)||[0,[]])[1].some(k=>k!==i&&okAt(k)&&marks[k]);
+  const st=e.map((r,i)=>okAt(i)?(r==="n"&&!marks[i]?"":"good"):softPrep(i)?"soft":"bad");
   let nBad=st.filter(x=>x==="bad").length;
   // подробный разбор: виды и характеристика
   const dItems=[];let dBad=0;
@@ -288,7 +291,7 @@ function check(reveal){
       dItems.push(item_(okk,words,`${what}: ${exp.map(k=>KN[k]).join(" или ")}. ${cap(KIND_WHY[exp[0]]||"")}`+(okk||reveal?"":`<span class="you">${got?"У тебя: "+KN[got]:"Не указано. Выбери инструмент «Вид» и нажми на слово."}</span>`)));
     };
     [...D.groups].sort((a,b)=>Math.min(...a.ix)-Math.min(...b.ix)).forEach(g=>{
-      const roleOk=g.ix.every(i=>(marks[i]||"n")===e[i]||softPrep(i));
+      const roleOk=g.ix.every(i=>(marks[i]||"n")===e[i]||softPrep(i));// вид проверяется только при основном ответе
       if(!roleOk||g.role==="p")return;
       const got=g.ix.map(i=>ann[i]).find(Boolean);
       const what={s:"вид сказуемого",b:"вид обстоятельства",o:"вид определения",d:"вид дополнения",n:"что это"}[g.role];
@@ -309,10 +312,11 @@ function check(reveal){
   if(!reveal&&!counted&&!own){counted=true;tried++;if(!nBad)done++;save()}
   checked=true;draw(reveal?null:st);
   const items=groups().map(([r,ix,ex])=>{
-    const ok=ix.every(i=>(marks[i]||"n")===e[i]||softPrep(i));
+    const ok=ix.every(i=>okAt(i)||softPrep(i));
     const soft=!reveal&&ix.some(i=>softPrep(i));
+    const altUsed=!reveal&&ok&&ix.some(i=>marks[i]&&marks[i]!==e[i]);
     const words=ix.map((i,k)=>(k&&i-ix[k-1]>1?"… ":"")+w[i]).join(" ");
-    const you=soft&&ok?`<span class="you hint">Предлог «${esc(ix.filter(softPrep).map(i=>w[i]).join(", "))}» обычно подчёркивают вместе со словом. Это не ошибка, но в тетради лучше подчеркнуть.</span>`:ok||reveal?"":`<span class="you">У тебя: ${[...new Set(ix.map(i=>R[marks[i]||"n"]))].join(", ")}</span>`;
+    const you=altUsed?`<span class="you hint">Твой ответ (${esc(R[marks[ix.find(i=>marks[i])]])}) тоже засчитан: здесь учебники расходятся.</span>`:soft&&ok?`<span class="you hint">Предлог «${esc(ix.filter(softPrep).map(i=>w[i]).join(", "))}» обычно подчёркивают вместе со словом. Это не ошибка, но в тетради лучше подчеркнуть.</span>`:ok||reveal?"":`<span class="you">У тебя: ${[...new Set(ix.map(i=>R[marks[i]||"n"]))].join(", ")}</span>`;
     const cl=reveal?"info":ok?"ok":"no";
     const anchor=r==="n"?"ne-chleny":/оборот/.test(ex)?"oslozhnennye":{p:"podlezhashchee",s:"skazuemoe",o:"opredelenie",d:"dopolnenie",b:"obstoyatelstvo"}[r];
     const rl=anchor?` <a class="rl" href="rules.html#${anchor}">Правило в справочнике →</a>`:"";

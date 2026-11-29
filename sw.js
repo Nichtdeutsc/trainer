@@ -1,6 +1,6 @@
 // Офлайн-режим: после первого открытия сайт работает без интернета.
 // При изменении файлов увеличь номер версии, чтобы браузер обновил кэш.
-const VERSION = "v8";
+const VERSION = "v9";
 const CACHE = "syntax-" + VERSION;
 const FILES = ["./", "index.html", "rules.html", "core.js", "lexicon.js", "dict.js", "manifest.webmanifest", "icon.svg", "icons/eraser.png"];
 

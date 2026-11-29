@@ -22,7 +22,8 @@ const [inPath, outPath = "dict/ru.txt"] = process.argv.slice(2);
 if (!inPath) { console.error("Использование: node tools/build-dict.mjs dict.opcorpora.txt [dict/ru.txt]"); process.exit(1); }
 
 // Пропускаем формы, которые только мешают разбору: опечатки, устаревшие, аббревиатуры, инициалы.
-const SKIP = new Set(["Erro", "Dist", "Arch", "Abbr", "Init", "Infr", "Slng", "V-oy", "V-ey"]);
+// Варианты на -ою/-ею («сносною», «рукою») оставляем: они встречаются в классике.
+const SKIP = new Set(["Erro", "Dist", "Arch", "Abbr", "Init", "Infr", "Slng"]);
 const CASE = { nomn: "nom", gent: "gen", gen1: "gen", gen2: "gen", datv: "dat", accs: "acc", acc1: "acc", acc2: "acc", ablt: "ins", loct: "prep", loc1: "prep", loc2: "prep", voct: "voc" };
 const GEN = { masc: "m", femn: "f", neut: "n", "ms-f": "c" };
 
