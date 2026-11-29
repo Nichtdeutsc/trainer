@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "tools/build-dict.mjs"
+      - "tools/dump-pymorphy.py"
       - ".github/workflows/dict.yml"
 
 permissions:
@@ -26,10 +27,25 @@ jobs:
         with:
           node-version: 20
 
-      - name: Скачать словарь OpenCorpora
+      - name: Скачать словарь с opencorpora.org
+        id: site
+        continue-on-error: true
         run: |
-          curl -fSL --retry 3 -o dict.zip http://opencorpora.org/files/export/dict/dict.opcorpora.txt.zip
+          curl -fSL --retry 3 --max-time 600 -o dict.zip http://opencorpora.org/files/export/dict/dict.opcorpora.txt.zip
           unzip -o -q dict.zip
+          ls -lh dict.opcorpora.txt
+
+      # Если сайт недоступен, берём тот же словарь из пакета pymorphy3-dicts-ru (PyPI).
+      - uses: actions/setup-python@v5
+        if: steps.site.outcome != 'success'
+        with:
+          python-version: "3.12"
+
+      - name: Выгрузить словарь из pymorphy3-dicts-ru
+        if: steps.site.outcome != 'success'
+        run: |
+          pip install --quiet pymorphy3 pymorphy3-dicts-ru
+          python tools/dump-pymorphy.py dict.opcorpora.txt
           ls -lh dict.opcorpora.txt
 
       - name: Собрать сжатый словарь

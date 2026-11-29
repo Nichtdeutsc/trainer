@@ -32,6 +32,7 @@
 | `lexicon.js` | встроенный словарь с парадигмами склонения и спряжения |
 | `dict.js` | загрузка и поиск по большому словарю |
 | `tools/build-dict.mjs` | сборка `dict/ru.txt` из OpenCorpora |
+| `tools/dump-pymorphy.py` | запасной источник: тот же словарь из пакета pymorphy3-dicts-ru, если сайт OpenCorpora недоступен |
 | `.github/workflows/dict.yml` | автоматическая сборка словаря на GitHub (раз в месяц и вручную) |
 | `sw.js`, `manifest.webmanifest` | офлайн-режим и установка как приложения |
 
