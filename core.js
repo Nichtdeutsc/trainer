@@ -297,6 +297,8 @@ function analyze(text){
   impersonal=false;
   G("p",ix,`«${Wd(ix)}» — ${ix.length>1?(num>=0?"числительное с существительным, ":"однородные подлежащие, "):""}${T[best].t==="pron"?"местоимение":"существительное"} в именительном падеже${ag}. Вопрос: кто? что?${before}`);
  }else if(impersonal){notes.push(`Это безличное (односоставное) предложение: подлежащего в нём нет и быть не может. Главный член — сказуемое «${Wd(Object.values(predOf)[0].ix)}».`)}
+ else if(mainV!=null&&T[mainV].imp)notes.push(`Это односоставное предложение: сказуемое «${T[mainV].w}» стоит в повелительном наклонении, подлежащего нет.`);
+ else if(mainV!=null&&/(ет|ит)ся$/.test(T[mainV].c)&&!T.some(t=>t.t==="noun"&&!t.inPrep&&isNom(t)))notes.push(`Похоже на безличное предложение: подлежащего нет, главный член — сказуемое «${T[mainV].w}». Если подлежащее всё же есть, программа его не узнала.`);
  else if(mainV!=null)warn.push("Не нашёл подлежащее. Возможно, это односоставное предложение (например, «Темнеет.» или «Читаю книгу.») — проверь сам.");
  // «Москва — столица»
  if(!Object.keys(predOf).length){const pi=role.indexOf("p");if(pi>=0&&/[—–-]/.test(T[pi].p)){const n=T.findIndex((t,i)=>i>pi&&t.t==="noun"&&!role[i]);if(n>=0){role[n]="s";predOf[n]={ix:[n],desc:"именное сказуемое после тире"}}}

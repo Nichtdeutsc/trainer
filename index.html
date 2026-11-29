@@ -133,7 +133,7 @@ background-image:repeating-linear-gradient(transparent 0 35px,var(--line) 35px 3
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 {
 const st=document.getElementById("dictStatus");
-const fmt=n=>Math.round(n/1000)+" тыс.";
+const fmt=n=>n>=1e6?(n/1e6).toFixed(1).replace(".",",").replace(",0","")+" млн":Math.round(n/1000)+" тыс.";
 st.textContent="Загружается большой словарь…";
 RUDICT.load().then(d=>{st.textContent=d.ready?`Словарь: встроенный (≈9,5 тыс. форм, выверен вручную) + OpenCorpora (${fmt(d.lemmas)} лемм, ${fmt(d.forms)} форм). Слов, которых нет ни в одном словаре, программа узнаёт по окончаниям.`:"Большой словарь пока недоступен, работает встроенный (≈9,5 тыс. форм) и разбор по окончаниям."});
 }
