@@ -423,11 +423,14 @@ function splitClauses(T){
   const startsSub=SUBORD.has(f.c)&&f.c!=="так"||f.c==="так"&&s2&&s2.c==="как"||!!f.rel||f.t==="prep"&&s2&&!!s2.rel||ts.some(t=>t.c==="ли");
   const vi=ts.findIndex(t=>t.t!=="neg");
   const verbInitial=vi>=0&&ts[vi].t==="verb"&&!ts[vi].link;
+  // «…, но забыл меня»: после сочинительного союза сразу глагол — возможно, однородное сказуемое
+  const vc=ts.findIndex((t,k)=>k>0&&t.t!=="neg");
+  const coordVerb=COORD.has(f.c)&&vc>0&&ts[vc].t==="verb"&&!ts[vc].link;
   const va=fvAgr(sg);
   const strongNom=ts.some(t=>t.t==="pron"&&t.c!=="кто"&&agrScore(t,va)>=3||t.t==="noun"&&t.lx&&t.lx.some(a=>a.c==="nom")&&!t.lx.some(a=>a.c==="acc")&&agrScore(t,va)>=3);
   const weakNom=ts.some(t=>t.t==="noun"&&agrScore(t,va)>=3);
   const adjPred=ts.every(t=>["adj","adj?","neg","adv"].includes(t.t))&&ts.some(t=>(t.t==="adj"||t.t==="adj?")&&!t.det);
-  return{sg,adjPred,hasPred:!intro&&ts.some(isPred),startsSub,startsCoord:COORD.has(f.c),verbInitial,va,strongNom,weakNom};
+  return{sg,adjPred,coordVerb,hasPred:!intro&&ts.some(isPred),startsSub,startsCoord:COORD.has(f.c),verbInitial,va,strongNom,weakNom};
  });
  const cl=[];
  info.forEach(s=>{
@@ -439,7 +442,8 @@ function splitClauses(T){
   // главная часть, разорванная придаточным: «Дом, который построил Джек, стоит на холме»
   const waiting=[...cl].reverse().find(c=>!c.pred&&!c.sub);
   if(waiting&&s.verbInitial&&!s.startsCoord){waiting.ix.push(...s.sg);waiting.pred=true;return}
-  // однородные сказуемые: «Он пришёл, увидел, победил»
+  // однородные сказуемые: «Он пришёл, увидел, победил», «ждёт фонарь красотку, но забыл меня»
+  if(last&&s.coordVerb&&!last.sub&&!s.strongNom&&!s.weakNom){last.ix.push(...s.sg);return}
   if(last&&s.verbInitial&&!s.startsCoord){const pa=fvAgr(last.ix);if(!(s.strongNom||s.weakNom&&s.va!==pa)){last.ix.push(...s.sg);return}}
   cl.push({ix:[...s.sg],pred:true,sub:false,coord:s.startsCoord});
  });
@@ -454,9 +458,13 @@ function analyze(text){
  if(parts.length<2){
   const r=analyzeT(T,false),k=r.warn.findIndex(x=>/^Похоже на сложное/.test(x));
   if(k>=0){const has=t=>T.some(t);
-   const ob=r.g.filter(g=>/оборот:/.test(g[2])).map(g=>/^«[^»]*» — (\S+ \S+)/.exec(g[2])[1]);
+   const what=[...new Set(r.g.filter(g=>/оборот:/.test(g[2])).map(g=>(/(причастный|деепричастный) оборот/.exec(g[2])||[""])[0]).filter(Boolean))].map(x=>x+" (выделен целиком)");
+   if(r.g.filter(g=>g[0]==="s").length>1)what.push("однородные сказуемые");
+   if(r.g.some(g=>g[0]==="p"&&g[1].length>1&&/однородные/.test(g[2])))what.push("однородные подлежащие");
+   if(r.g.some(g=>g[0]==="n"&&/обращение/.test(g[2])))what.push("обращение");
+   if(r.g.some(g=>g[0]==="n"&&/вводное/.test(g[2])))what.push("вводное слово");
    r.warn.splice(k,1);
-   r.notes.push(`Предложение простое (одна грамматическая основа), но осложнённое${ob.length?": "+[...new Set(ob)].join(", ")+" (выделен целиком)":" однородными или обособленными членами"}.`)}
+   r.notes.push(`Предложение простое (одна грамматическая основа), но осложнённое${what.length?": "+what.join(", "):" однородными или обособленными членами"}.`)}
   return r}
  const w=T.map(t=>t.w),pun=T.map(t=>t.p.replace(/[—–]/g," —")),g=[],warn=[],notes=[];
  parts.forEach((cl,k)=>{
