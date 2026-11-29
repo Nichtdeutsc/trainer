@@ -121,13 +121,22 @@ background-image:repeating-linear-gradient(transparent 0 35px,var(--line) 35px 3
 
   <p class="rules"><b>Как подчёркивать.</b> Подлежащее — одна черта, сказуемое — две, определение — волнистая, дополнение — пунктир, обстоятельство — точка с тире. Предлог подчёркивается вместе со словом, к которому относится. Союзы (и, а, но) не являются членами предложения, их не подчёркивают.</p>
   <p class="rules"><b>Глокая куздра</b> — предложения из выдуманных слов, как в знаменитом примере лингвиста Л. В. Щербы. Значения слов нет, остаются только окончания, предлоги и порядок слов, поэтому угадать по смыслу не выйдет.</p>
-  <p class="rules"><b>Своё предложение</b> разбирает сама программа: у неё есть словарь примерно на 9 500 словоформ с падежами, а незнакомые слова она узнаёт по окончаниям и согласованию. На простых предложениях она обычно права, но может ошибиться, так что считай её разбор черновым.</p>
+  <p class="rules" id="dictStatus"></p>
+  <p class="rules"><b>Своё предложение</b> разбирает сама программа: она смотрит слова в словарях, а незнакомые узнаёт по окончаниям и согласованию. На простых предложениях она обычно права, но может ошибиться, так что считай её разбор черновым.</p>
+  <p class="rules" style="font-size:13px">Морфологический словарь: <a href="https://opencorpora.org" style="color:var(--pen)">OpenCorpora</a>, лицензия <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.ru" style="color:var(--pen)">CC BY-SA 3.0</a>.</p>
 </div>
 
 <script src="lexicon.js"></script>
+<script src="dict.js"></script>
 <script src="core.js"></script>
 <script>
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+{
+const st=document.getElementById("dictStatus");
+const fmt=n=>Math.round(n/1000)+" тыс.";
+st.textContent="Загружается большой словарь…";
+RUDICT.load().then(d=>{st.textContent=d.ready?`Словарь: встроенный (≈9,5 тыс. форм, выверен вручную) + OpenCorpora (${fmt(d.lemmas)} лемм, ${fmt(d.forms)} форм). Слов, которых нет ни в одном словаре, программа узнаёт по окончаниям.`:"Большой словарь пока недоступен, работает встроенный (≈9,5 тыс. форм) и разбор по окончаниям."});
+}
 </script>
 <script>
 {

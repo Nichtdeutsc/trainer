@@ -1,0 +1,55 @@
+1
+ЁЖ	NOUN,anim,masc sing,nomn
+ЕЖА	NOUN,anim,masc sing,gent
+ЕЖУ	NOUN,anim,masc sing,datv
+ЕЖА	NOUN,anim,masc sing,accs
+ЕЖОМ	NOUN,anim,masc sing,ablt
+ЕЖЕ	NOUN,anim,masc sing,loct
+ЕЖИ	NOUN,anim,masc plur,nomn
+ЕЖЕЙ	NOUN,anim,masc plur,gent
+
+2
+ЧИТАТЬ	INFN,impf,tran
+ЧИТАЮ	VERB,impf,tran sing,1per,pres,indc
+ЧИТАЕТ	VERB,impf,tran sing,3per,pres,indc
+ЧИТАЮТ	VERB,impf,tran plur,3per,pres,indc
+ЧИТАЛ	VERB,impf,tran masc,sing,past,indc
+ЧИТАЛА	VERB,impf,tran femn,sing,past,indc
+ЧИТАЛИ	VERB,impf,tran plur,past,indc
+ЧИТАЙ	VERB,impf,tran sing,impr,excl
+
+3
+МЫТЬ	INFN,impf,tran
+МОЙ	VERB,impf,tran sing,impr,excl
+МОЕТ	VERB,impf,tran sing,3per,pres,indc
+
+4
+СТОЛОВАЯ	NOUN,inan,femn sing,nomn
+СТОЛОВОЙ	NOUN,inan,femn sing,gent
+СТОЛОВУЮ	NOUN,inan,femn sing,accs
+
+5
+ДОЖДЛИВЫЙ	ADJF,Qual masc,sing,nomn
+ДОЖДЛИВАЯ	ADJF,Qual femn,sing,nomn
+ДОЖДЛИВОГО	ADJF,Qual masc,sing,gent
+
+6
+ЧИТАЮЩИЙ	PRTF,impf,tran,pres,actv masc,sing,nomn
+ЧИТАЮЩАЯ	PRTF,impf,tran,pres,actv femn,sing,nomn
+
+7
+ЧИТАЯ	GRND,impf,tran pres
+
+8
+БОЛЬНО	PRED,pres
+
+9
+СИРОТА	NOUN,anim,ms-f sing,nomn
+СИРОТУ	NOUN,anim,ms-f sing,accs
+
+10
+ДОЖЖЛИВЫЙ	ADJF,Qual masc,sing,nomn,Erro
+
+11
+ЗАПОЛЯРЬЕ	NOUN,inan,neut,Sgtm,Geox sing,nomn
+ЗАПОЛЯРЬЯ	NOUN,inan,neut,Sgtm,Geox sing,gent

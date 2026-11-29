@@ -1,8 +1,11 @@
 // Запуск: node tests/analyze.test.js
 const fs=require("fs"),path=require("path");
 const root=path.join(__dirname,"..");
-const src=["lexicon.js","core.js"].map(f=>fs.readFileSync(path.join(root,f),"utf8")).join("\n");
-const CORE=new Function(src+";return CORE")();
+// Если рядом лежит собранный большой словарь (dict/ru.txt), тесты прогоняются и с ним.
+const big=fs.existsSync(path.join(root,"dict/ru.txt"))&&!process.env.NO_BIG_DICT;
+const src=["lexicon.js","dict.js","core.js"].map(f=>fs.readFileSync(path.join(root,f),"utf8")).join("\n");
+const {CORE,RUDICT}=new Function(src+";return {CORE,RUDICT}")();
+if(big){RUDICT.parse(fs.readFileSync(path.join(root,"dict/ru.txt"),"utf8"));console.log(`Большой словарь: ${RUDICT.lemmas} лемм`)}
 const roles=it=>{const r=it.w.map(()=>"-");it.g.forEach(([x,ix])=>ix.forEach(i=>r[i]=x));return r.join("")};
 // p подлежащее, s сказуемое, o определение, d дополнение, b обстоятельство, - не член
 const CASES=[
@@ -36,5 +39,5 @@ for(const b of CORE.BANK){const e=CORE.fromBank(b),it=CORE.analyze(b.t);if(roles
 for(const [s,exp] of CASES){const it=CORE.analyze(s),r=roles(it);if(r===exp)ok++;else console.log("✗",s,"\n   ждём",exp,"\n   вышло",r,it.notes,it.warn)}
 const total=CORE.BANK.length+CASES.length;
 let bad=0;for(let i=0;i<2000;i++)for(const ps of [false,true]){const it=CORE.gen(ps);const seen=new Set();it.g.forEach(g=>g[1].forEach(x=>{if(seen.has(x))bad++;seen.add(x)}));if(seen.size!==it.w.length)bad++}
-console.log(`Анализатор: ${ok}/${total}. Генератор: ${bad?bad+" ошибок":"без ошибок"}.`);
+console.log(`Анализатор${big?" (с большим словарём)":""}: ${ok}/${total}. Генератор: ${bad?bad+" ошибок":"без ошибок"}.`);
 process.exit(ok===total&&!bad?0:1);

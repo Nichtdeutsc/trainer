@@ -1,8 +1,8 @@
 // Офлайн-режим: после первого открытия сайт работает без интернета.
 // При изменении файлов увеличь номер версии, чтобы браузер обновил кэш.
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = "syntax-" + VERSION;
-const FILES = ["./", "index.html", "core.js", "lexicon.js", "manifest.webmanifest", "icon.svg"];
+const FILES = ["./", "index.html", "core.js", "lexicon.js", "dict.js", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -22,6 +22,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
   if (url.origin !== location.origin && !isFont) return;
+  // Большой словарь dict/ru.txt не кэшируется заранее (его может ещё не быть): он попадает в кэш при первой загрузке.
   // Сначала сеть (чтобы получать обновления), при отсутствии сети — кэш.
   e.respondWith(
     fetch(req)
