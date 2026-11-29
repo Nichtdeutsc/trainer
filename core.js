@@ -207,12 +207,19 @@ function agrScore(t,va){
  if(!va)return OBL.test(c)?0:2;
  return A[va]!=null?A[va]:-2;
 }
+// Вводные слова и сочетания: распознаются, только если выделены запятыми (или стоят в начале/конце с запятой).
+const INTRO=["конечно","наверное","наверно","кажется","видимо","вероятно","возможно","очевидно","безусловно","разумеется","естественно","пожалуй","похоже","короче","например","кстати","впрочем","итак","значит","следовательно","словом","во-первых","во-вторых","в-третьих","в-четвертых","наконец","по-моему","по-твоему","по-нашему","по-вашему","по-видимому","к счастью","к сожалению","к несчастью","к удивлению","к примеру","может быть","может","в общем","в целом","вообще","между прочим","таким образом","одним словом","на самом деле","во всяком случае","честно говоря","кстати говоря","собственно говоря","мягко говоря","правда","знаешь","знаете","понимаешь","понимаете","видишь","слушай","послушай","представляешь","главное","как известно","как говорится","скорее всего","без сомнения","само собой","слава богу","бесспорно","несомненно","действительно","кроме того","стало быть","во-вторых"].map(x=>x.split(" "));
+const SEPR=/[,;:!?…]/;
 function analyze(text){
  const re=/[А-Яа-яЁёA-Za-z]+(?:-[А-Яа-яЁёA-Za-z]+)*/g;const T=[];let m,last=0;
  while((m=re.exec(text))){const between=text.slice(last,m.index).replace(/\s+/g,"");if(T.length)T[T.length-1].p+=between;T.push({w:m[0],c:m[0].toLowerCase().replace(/ё/g,"е"),p:""});last=m.index+m[0].length}
  if(!T.length)return null;
  T[T.length-1].p+=text.slice(last).replace(/\s+/g,"");
  T.forEach(t=>Object.assign(t,cls(t.c)));
+ // отрезки между запятыми: вводные слова и обращения всегда выделяются знаками препинания
+ const segs=[];{let cur=[];T.forEach((t,i)=>{cur.push(i);if(SEPR.test(t.p)||i===T.length-1){segs.push(cur);cur=[]}})}
+ const introSegs=[],vocSegs=[];
+ if(segs.length>1)segs.forEach(sg=>{const ws=sg.map(i=>T[i].c);if(INTRO.some(ph=>ph.length===ws.length&&ph.every((w,k)=>w===ws[k]))){introSegs.push(sg);sg.forEach(i=>{T[i].t="intro"})}});
  const nx=i=>T[i+1]&&!T[i].p?T[i+1]:null;
  const isN=t=>t&&(t.t==="noun"||t.t==="adj"||t.t==="adj?");
  // уточнение по соседям
@@ -233,6 +240,13 @@ function analyze(text){
  // глагол 1-го/2-го лица после местоимения
  if(!T.some(t=>t.t==="verb"))T.forEach((t,i)=>{const pv=T[i-1];if(T.some(x=>x.t==="verb")||!pv||pv.t!=="pron"||t.t==="prep")return;
   const a=pv.agr,c=t.c.replace(/(ся|сь)$/,"");if(a==="s1"&&/[ую]$/.test(c)||a==="pl"&&/(ем|им)$/.test(c)||a==="s2"&&/(ешь|ишь)$/.test(c)){t.t="verb";t.tense="pres";t.agr=a;delete t.lx}});
+ // обращение: отдельный отрезок из существительного (и, может быть, определений к нему) без глагола и предлога
+ const truncVoc=c=>{const a=DICT.get(c+"а")||DICT.get(c.replace(/ь$/,"")+"я");return !!(a&&a.some(x=>x.p==="N"&&x.c==="nom"&&x.n==="sg"))};
+ if(segs.length>1)segs.forEach(sg=>{if(sg.length>4||introSegs.includes(sg))return;const last=T[sg[sg.length-1]];
+  if(last.t!=="noun"||!sg.slice(0,-1).every(i=>T[i].t==="adj"))return;
+  if(!(isNom(last)||truncVoc(last.c)||T[sg[0]].w[0]!==T[sg[0]].w[0].toLowerCase()&&!last.lx))return;
+  const prev=T[sg[0]-1];if(prev&&prev.t==="conj")return;
+  vocSegs.push(sg);sg.forEach(i=>{T[i].vocCand=1});});
  const role=T.map(()=>null),groups=[],warn=[],notes=[];
  const G=(r,ix,x)=>{ix.forEach(i=>role[i]=r);groups.push([r,ix,x])};
  const Wd=ix=>T.slice(Math.min(...ix),Math.max(...ix)+1).map(t=>t.w).join(" ");
@@ -277,8 +291,8 @@ function analyze(text){
   inner.forEach(k=>{T[k].head=j});T[j].inPrep=1;
  });
  // подлежащее
- let best=-1,bs=-99;
- T.forEach((t,i)=>{if(role[i]||t.inPrep||!(t.t==="noun"||t.t==="pron"))return;
+ const pickSubj=skipVoc=>{let best=-1,bs=-99;
+ T.forEach((t,i)=>{if(role[i]||t.inPrep||!(t.t==="noun"||t.t==="pron")||skipVoc&&t.vocCand)return;
   let s=agrScore(t,va);
   const isAnd=k=>T[k]&&T[k].t==="conj"&&["и","да","или"].includes(T[k].c);
   if(s>=-1&&s<3&&isNom(t)&&(isAnd(i+1)&&T[i+2]&&isNom(T[i+2])||isAnd(i-1)&&T[i-2]&&isNom(T[i-2])))s=3;
@@ -286,10 +300,29 @@ function analyze(text){
   // («сын», «мама»; в винительном было бы «сына», «маму»), сильнее формы, совпадающей с винительным («ноутбук»).
   if(t.lx&&t.lx.some(a=>a.c==="nom")&&!t.lx.some(a=>a.c==="acc"))s+=2;
   if(t.t==="pron")s+=3;if(mainV!=null&&i<mainV)s+=1;if(ADV.has(t.c))s-=5;if(T[i-1]&&T[i-1].t==="noun"&&!T[i-1].p&&!(t.lx&&!t.lx.some(a=>a.c==="gen")))s-=2;
-  if(s>bs){bs=s;best=i}});
+  if(s>bs){bs=s;best=i}});return [best,bs]};
  const need=impersonal?3:mainV!=null&&T[mainV].imp?6:(mainV==null?-99:1);
+ let [best,bs]=pickSubj(true);
+ if(vocSegs.length){
+  // Слово в запятых — подлежащее, а не обращение, если оно согласуется со сказуемым лучше всех остальных
+  // («Сын, конечно, сломал ноутбук»). При равенстве («Папа, сын сломал ноутбук») это обращение.
+  const [b1,s1]=pickSubj(false),secondPerson=mainV!=null&&(T[mainV].imp||va==="s2");
+  if(b1>=0&&T[b1].vocCand&&s1>bs&&s1>=need&&!secondPerson){const sg=vocSegs.find(g=>g.includes(b1));vocSegs.splice(vocSegs.indexOf(sg),1);sg.forEach(i=>{T[i].vocCand=0});[best,bs]=[b1,s1]}
+ }
+ if(vocSegs.length){
+  const asVoc=best>=0&&bs>=need||mainV!=null&&(T[mainV].imp||va==="s2"||va==="pl")||impersonal;
+  if(asVoc){vocSegs.forEach(sg=>{
+    // «Мама, папа и сын пришли»: перечисление перед подлежащим — это однородные подлежащие, а не обращение
+    const nx=sg[sg.length-1]+1;
+    if(best===nx&&T[best].t==="noun"&&va==="pl"){sg.forEach(i=>{T[i].vocCand=0;T[i].homCand=1});return}
+    const w=sg.map(i=>T[i].w).join(" ");
+    G("n",sg,`«${w}» — обращение: называет того, к кому обращаются, и выделяется запятыми. Обращение не член предложения, его не подчёркивают (иногда над ним пишут «обр.»).`)});
+   if(vocSegs.some(sg=>!role[sg[0]]))[best,bs]=pickSubj(true);}
+  else [best,bs]=pickSubj(false);
+ }
  if(best>=0&&bs>=need){
   const ix=[best];let k=best;
+  for(let j=best-1;j>=0&&T[j].homCand&&T[j].t==="noun"&&/,/.test(T[j].p)&&!role[j];j--)ix.unshift(j);
   for(;;){const a=T[k+1],b=T[k+2];
    let n=-1;if(a&&a.t==="conj"&&["и","или","да"].includes(a.c)&&b)n=k+2;else if(T[k].p===","&&a)n=k+1;
    if(n<0)break;const tn=T[n];
@@ -330,7 +363,11 @@ function analyze(text){
    const caseTxt=cn.length?`в ${cn.join(" или ")} падеже`:"в косвенном падеже";
    G("d",[i],(qs.length?`${vw}(${qs.join(" / ")}) ${t.w} — `:`«${t.w}» — `)+`${t.t==="inf"?"инфинитив":t.t==="noun"?"существительное":"местоимение"} ${caseTxt} → дополнение.${inanAcc}`+(after?`. Стоит после слова «${T[i-1].w}» — если подходит вопрос какой? чей?, это несогласованное определение`:""));return}
  });
- if(T.length>12||T.some((t,i)=>i<T.length-1&&/[,;:]/.test(t.p))||verbs.length>1&&T.some(t=>t.t==="conj"&&t.c!=="и"))warn.push("Похоже на сложное или осложнённое предложение: программа рассчитана на простые предложения, проверь результат особенно внимательно.");
+ introSegs.forEach(sg=>G("n",sg,`«${sg.map(i=>T[i].w).join(" ")}» — вводное слово: выражает отношение говорящего (уверенность, порядок мыслей, источник) и выделяется запятыми. Вводные слова не члены предложения, их не подчёркивают.`));
+ const sideSeg=new Set([...introSegs,...vocSegs.filter(sg=>role[sg[0]]==="n")].flatMap(sg=>[sg[sg.length-1],sg[0]-1]));
+ // запятые между однородными членами тоже не делают предложение сложным
+ groups.forEach(([,ix])=>{for(let k=Math.min(...ix);k<Math.max(...ix);k++)sideSeg.add(k)});
+ if(T.length>12||T.some((t,i)=>i<T.length-1&&/[,;:]/.test(t.p)&&!sideSeg.has(i))||verbs.length>1&&T.some(t=>t.t==="conj"&&t.c!=="и"))warn.push("Похоже на сложное или осложнённое предложение: программа рассчитана на простые предложения, проверь результат особенно внимательно.");
  const w=T.map(t=>t.w),pun=T.map(t=>t.p.replace(/[—–]/g," —"));
  return{w,pun,g:groups,warn,notes};
 }
