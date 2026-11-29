@@ -50,6 +50,8 @@ background-image:repeating-linear-gradient(transparent 0 35px,var(--line) 35px 3
 .r-b::after{height:2.2px;bottom:-6px;background:repeating-linear-gradient(90deg,var(--pen) 0 9px,transparent 9px 13px,var(--pen) 13px 15px,transparent 15px 19px)}
 .w.bad{box-shadow:0 0 0 2px var(--red);color:var(--red)}
 .w.good{color:var(--ok)}
+.w.soft{box-shadow:0 0 0 2px var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 55%,transparent);color:var(--ok)}
+.fb .you.hint{color:var(--mute)}
 .warn{margin:4px 0 0;padding:10px 14px;border-radius:10px;background:var(--note);font-size:15px}
 .warn:empty{display:none}
 .warn p{margin:0}.warn p+p{margin-top:6px}
@@ -123,7 +125,7 @@ background-image:repeating-linear-gradient(transparent 0 35px,var(--line) 35px 3
 <script src="core.js"></script>
 <script>
 {
-const {R,BANK,fromBank,gen,analyze}=CORE;
+const {R,BANK,fromBank,gen,analyze,isPrep}=CORE;
 const TOOLS=[["p","Подлежащее"],["s","Сказуемое"],["o","Определение"],["d","Дополнение"],["b","Обстоятельство"],["x","Ластик"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -153,14 +155,18 @@ function check(reveal){
   if(!item)return;
   const e=expected(),w=item.w,own=src==="own";
   if(reveal)marks=e.map(r=>r==="n"?"":r);
-  const st=e.map((r,i)=>(marks[i]||"n")===r?(r==="n"?"":"good"):"bad");
+  // предлог без подчёркивания при верно подчёркнутом слове — не ошибка, только подсказка
+  const grpOf=i=>item.g.find(([,ix])=>ix.includes(i));
+  const softPrep=i=>!marks[i]&&e[i]!=="n"&&isPrep(w[i])&&(grpOf(i)||[0,[]])[1].some(k=>k!==i&&(marks[k]||"n")===e[k]);
+  const st=e.map((r,i)=>(marks[i]||"n")===r?(r==="n"?"":"good"):softPrep(i)?"soft":"bad");
   const nBad=st.filter(x=>x==="bad").length;
   if(!reveal&&!counted&&!own){counted=true;tried++;if(!nBad)done++;save()}
   checked=true;draw(reveal?null:st);
   const items=groups().map(([r,ix,ex])=>{
-    const ok=ix.every(i=>(marks[i]||"n")===e[i]);
+    const ok=ix.every(i=>(marks[i]||"n")===e[i]||softPrep(i));
+    const soft=!reveal&&ix.some(i=>softPrep(i));
     const words=ix.map((i,k)=>(k&&i-ix[k-1]>1?"… ":"")+w[i]).join(" ");
-    const you=ok||reveal?"":`<span class="you">У тебя: ${[...new Set(ix.map(i=>R[marks[i]||"n"]))].join(", ")}</span>`;
+    const you=soft&&ok?`<span class="you hint">Предлог «${esc(ix.filter(softPrep).map(i=>w[i]).join(", "))}» обычно подчёркивают вместе со словом. Это не ошибка, но в тетради лучше подчеркнуть.</span>`:ok||reveal?"":`<span class="you">У тебя: ${[...new Set(ix.map(i=>R[marks[i]||"n"]))].join(", ")}</span>`;
     const cl=reveal?"info":ok?"ok":"no";
     return `<li class="${cl}"><span class="m">${reveal?"•":ok?"✓":"✗"}</span><span><b>${esc(words)}</b> — ${R[r]}. ${esc(ex)}${you}</span></li>`});
   e.forEach((r,i)=>{if(r==="n"&&marks[i]){const inG=item.g.some(([,ix])=>ix.includes(i));items.push(`<li class="no"><span class="m">✗</span><span><b>${esc(w[i])}</b> — ${mode==="base"&&inG?"не входит в грамматическую основу, в этом режиме его не подчёркивают.":"служебное слово (союз, частица или предлог без пары), не член предложения."}<span class="you">У тебя: ${R[marks[i]]}</span></span></li>`)}});

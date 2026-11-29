@@ -307,5 +307,6 @@ function analyze(text){
  const w=T.map(t=>t.w),pun=T.map(t=>t.p.replace(/[—–]/g," —"));
  return{w,pun,g:groups,warn,notes};
 }
-return{R,BANK,fromBank,gen,analyze};
+const isPrep=w=>PREP.has(String(w).toLowerCase().replace(/ё/g,"е"));
+return{R,BANK,fromBank,gen,analyze,isPrep};
 })();
