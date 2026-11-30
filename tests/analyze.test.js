@@ -214,7 +214,28 @@ const SQCASES = [
     ["Сын сломал стул.", "что делал? что сделал?"],
     ["Она будет читать.", "что будет делать?"],
 ];
+// Цель высказывания
+const CELCASES = [
+    ["Подними глаза.", "pobud"],
+    ["Продолжаем атаку!", "pobud"],
+    ["Пойдём гулять!", "pobud"],
+    ["Давайте читать.", "pobud"],
+    ["Встать!", "pobud"],
+    ["Тише!", "pobud"],
+    ["Мы продолжаем атаку!", "povest"],
+    ["Как я рад вас видеть!", "povest"],
+    ["Мне не уснуть!", "povest"],
+    ["Ты придёшь завтра?", "vopros"],
+];
 let qbad = 0;
+for (const [sent, cel] of CELCASES) {
+    if (!big) break;
+    const got = CORE.detail(CORE.analyze(sent)).ch.cel[0];
+    if (got !== cel) {
+        qbad++;
+        console.log("ЦЕЛЬ ✗", sent, got);
+    }
+}
 for (const [sent, q] of SQCASES) {
     if (!big) break;
     const s = CORE.analyze(sent).g.find(g => g[0] === "s");
@@ -244,7 +265,6 @@ for (let i = 0; i < 2000; i++) {
     }
 }
 console.log(`Анализатор${big ? " (с большим словарём)" : ""}: ${ok}/${total}. Генератор: ${bad ? bad + " ошибок" : "без ошибок"}.`);
-if (big)
-    console.log(
-        `Вопросы к основе: ${QCASES.length + SQCASES.length - qbad}/${QCASES.length + SQCASES.length}.`);
+const nq = QCASES.length + SQCASES.length + CELCASES.length;
+if (big) console.log(`Вопросы к основе и цель высказывания: ${nq - qbad}/${nq}.`);
 process.exit(ok === total && !bad && !qbad && dok === DCASES.length + 1 + PCASES.length ? 0 : 1);

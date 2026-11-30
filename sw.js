@@ -1,6 +1,6 @@
 // Офлайн-режим: после первого открытия сайт работает без интернета.
 // При изменении файлов увеличь номер версии, чтобы браузер обновил кэш.
-const VERSION = "v13";
+const VERSION = "v14";
 const CACHE = "syntax-" + VERSION;
 const FILES = [
     "./", "index.html", "rules.html", "core.js", "lexicon.js", "dict.js", "manifest.webmanifest",
