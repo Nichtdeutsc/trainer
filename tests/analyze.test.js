@@ -197,6 +197,24 @@ for (const [sent, exp, need] of PCASES) {
 console.log(`Подробный разбор: ${dok}/${DCASES.length + 1 + PCASES.length}.`);
 const total = CORE.BANK.length + CASES.length;
 let bad = 0;
+// Вопрос к подлежащему: кто? / что? (переносные одушевлённые значения не должны мешать)
+const QCASES = [
+    ["Шляпа слетела с головы.", "что?"],
+    ["Голова болела весь день.", "что?"],
+    ["Тряпка висела на батарее.", "что?"],
+    ["Сирота плакал у окна.", "кто?"],
+    ["Кошка спит на диване.", "кто?"],
+];
+let qbad = 0;
+for (const [sent, q] of QCASES) {
+    if (!big) break;
+    const it = CORE.analyze(sent);
+    const p = it.g.find(g => g[0] === "p");
+    if (!p || !p[2].includes("Вопрос: " + q + " ") && !p[2].endsWith("Вопрос: " + q)) {
+        qbad++;
+        console.log("ВОПРОС ✗", sent, p && p[2]);
+    }
+}
 for (let i = 0; i < 2000; i++) {
     for (const ps of [false, true]) {
         const it = CORE.gen(ps);
@@ -209,4 +227,5 @@ for (let i = 0; i < 2000; i++) {
     }
 }
 console.log(`Анализатор${big ? " (с большим словарём)" : ""}: ${ok}/${total}. Генератор: ${bad ? bad + " ошибок" : "без ошибок"}.`);
-process.exit(ok === total && !bad && dok === DCASES.length + 1 + PCASES.length ? 0 : 1);
+if (big) console.log(`Вопрос к подлежащему: ${QCASES.length - qbad}/${QCASES.length}.`);
+process.exit(ok === total && !bad && !qbad && dok === DCASES.length + 1 + PCASES.length ? 0 : 1);
