@@ -205,7 +205,24 @@ const QCASES = [
     ["Сирота плакал у окна.", "кто?"],
     ["Кошка спит на диване.", "кто?"],
 ];
+// Вопрос к сказуемому: по именной части, а не «что делает?»
+const SQCASES = [
+    ["Жирафы — бессердечные создания.", "кто такие?"],
+    ["Москва — столица России.", "что такое?"],
+    ["Небо голубое.", "какое?"],
+    ["Кошка была голодна.", "какова?"],
+    ["Сын сломал стул.", "что делал? что сделал?"],
+    ["Она будет читать.", "что будет делать?"],
+];
 let qbad = 0;
+for (const [sent, q] of SQCASES) {
+    if (!big) break;
+    const s = CORE.analyze(sent).g.find(g => g[0] === "s");
+    if (!s || !s[2].endsWith("Отвечает на вопрос " + q)) {
+        qbad++;
+        console.log("ВОПРОС ✗", sent, s && s[2]);
+    }
+}
 for (const [sent, q] of QCASES) {
     if (!big) break;
     const it = CORE.analyze(sent);
@@ -227,5 +244,7 @@ for (let i = 0; i < 2000; i++) {
     }
 }
 console.log(`Анализатор${big ? " (с большим словарём)" : ""}: ${ok}/${total}. Генератор: ${bad ? bad + " ошибок" : "без ошибок"}.`);
-if (big) console.log(`Вопрос к подлежащему: ${QCASES.length - qbad}/${QCASES.length}.`);
+if (big)
+    console.log(
+        `Вопросы к основе: ${QCASES.length + SQCASES.length - qbad}/${QCASES.length + SQCASES.length}.`);
 process.exit(ok === total && !bad && !qbad && dok === DCASES.length + 1 + PCASES.length ? 0 : 1);

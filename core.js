@@ -1353,9 +1353,12 @@ var CORE = (() => {
                                : "";
             impersonal = false;
             const tb = T[best], onlyNom = tb.lx && !tb.lx.some(a => a.c === "acc");
-            const rival = onlyNom && T.findIndex((t, k) => k !== best && t.t === "noun" && !t.inPrep &&
-                                                           t.lx && t.lx.some(a => a.c === "nom") &&
-                                                           t.lx.some(a => a.c === "acc"));
+            // слово после тире («Жирафы — создания») — это сказуемое, а не соперник подлежащего
+            const dash = /[—–]/.test(tb.p || "");
+            const rival = onlyNom && !dash &&
+                          T.findIndex((t, k) => k !== best && !role[k] && t.t === "noun" &&
+                                                !t.inPrep && t.lx && t.lx.some(a => a.c === "nom") &&
+                                                t.lx.some(a => a.c === "acc"));
             let why = "";
             if (rival >= 0 && rival !== false) {
                 const anim = tb.lx.some(a => a.an)
@@ -1393,7 +1396,10 @@ var CORE = (() => {
                 const n = T.findIndex((t, i) => i > pi && t.t === "noun" && !role[i]);
                 if (n >= 0) {
                     role[n] = "s";
-                    predOf[n] = {ix: [n], desc: "именное сказуемое после тире"};
+                    predOf[n] = {
+                        ix: [n],
+                        desc: "составное именное сказуемое с нулевой связкой (вместо глагола «быть» стоит тире): существительное в именительном падеже"
+                    };
                 }
             }
             const pureNP = T.every(x => ["adj", "noun", "num", "part"].includes(x.t) || x.t === "conj");
@@ -1402,9 +1408,40 @@ var CORE = (() => {
             else if (!Object.keys(predOf).length)
                 warn.push("Не нашёл сказуемое. Если в предложении есть глагол, программа его не узнала — проверь сам.");
         }
-        Object.values(predOf).forEach(({ix, desc}) => groups.push([
-            "s", ix, `«${Wd(ix)}» — ${desc}. Отвечает на вопрос что делает? что сделал? каков? каково?`
-        ]));
+        // Вопрос к сказуемому зависит от того, чем выражена его главная часть. Род и число берём у подлежащего:
+        // «Жирафы (кто такие?) создания», «Ночь (какая?) тёмная», «Он (каков?) прав».
+        const subj = T[role.indexOf("p")];
+        const subjGN = () => {
+            if (!subj) return "m";
+            if (subj.t === "inf") return "n";
+            const a = subj.lx && subj.lx.find(x => x.c === "nom");
+            if (a) return a.n === "pl" ? "pl" : a.g === "f" || a.g === "n" ? a.g : "m";
+            return subj.agr === "pl" || subj.agr === "f" || subj.agr === "n" ? subj.agr : "m";
+        };
+        const predQ = (ix, desc) => {
+            const gn = subjGN();
+            const pick = (m, f, n, pl) => ({m, f, n, pl})[gn];
+            if (/категории состояния/.test(desc)) return "каково?";
+            if (!/именн/.test(desc)) {
+                const v = T[ix.find(i => T[i].t === "verb" || T[i].t === "inf")];
+                if (!v || v.t === "inf") return "что делать? что сделать?";
+                if (/^буд(у|ешь|ет|ем|ете|ут)$/.test(v.c))
+                    return "что будет делать?";
+                if (v.imp) return "что делай? что сделай?";
+                if (v.tense === "past") return "что делал? что сделал?";
+                return "что делает? что сделает?";
+            }
+            const nom =
+                [...ix].reverse().find(i => ["noun", "pron", "num", "adj", "short"].includes(T[i].t));
+            const t = nom == null ? null : T[nom];
+            if (t && t.t === "short") return pick("каков?", "какова?", "каково?", "каковы?");
+            if (t && t.t === "adj") return pick("какой?", "какая?", "какое?", "какие?");
+            const anim = subj ? subj.t === "pron" || subj.lx && subj.lx.some(a => a.an) : false;
+            return anim ? pick("кто такой?", "кто такая?", "кто такое?", "кто такие?") : "что такое?";
+        };
+        Object.values(predOf).forEach(
+            ({ix, desc}) => groups.push(
+                ["s", ix, `«${Wd(ix)}» — ${desc}. Отвечает на вопрос ${predQ(ix, desc)}`]));
         // остальные члены
         T.forEach((t, i) => {
             if (role[i]) return;
